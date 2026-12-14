@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Références reçues — HZ DAA</title>
+<style>
+:root{--ink:#16262e;--teal:#0f5c63;--paper:#f6f7f4;--line:#d3d9d5;--red:#b4380f;--sand:#e9efe9;--warn:#fff1c9}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+header{background:var(--teal);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+header h1{font-size:17px;margin:0;font-weight:600}
+header small{opacity:.85}
+nav{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{border:0;background:none;padding:9px 14px;font:inherit;cursor:pointer;border-bottom:3px solid transparent;color:var(--ink)}
+nav button.on{border-color:var(--teal);font-weight:600;color:var(--teal)}
+main{padding:16px;max-width:1400px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+label{display:flex;flex-direction:column;font-size:13px;gap:3px}
+input,select,textarea,button{font:inherit}
+input,select,textarea{border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:#fff}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:4px;padding:8px 14px;cursor:pointer}
+.btn.alt{background:#fff;color:var(--teal);border:1px solid var(--teal)}
+.btn.red{background:var(--red)}
+.scroll{overflow:auto;border:1px solid var(--line);background:#fff;max-height:70vh}
+table{border-collapse:collapse;font-size:13px;width:max-content;min-width:100%}
+th,td{border:1px solid var(--line);padding:3px 5px;text-align:center}
+thead th{background:var(--sand);position:sticky;top:0;z-index:2}
+tbody th{text-align:left;background:#fff;position:sticky;left:0;z-index:1;min-width:170px;font-weight:500}
+td input{width:62px;text-align:right;border:0;padding:4px;background:transparent}
+td input.txt{width:150px;text-align:left}
+td.warn{background:var(--warn)}
+td.calc{background:var(--sand);font-weight:600}
+tr.sub td,tr.sub th{background:var(--sand);font-weight:700}
+tr.gen td,tr.gen th{background:var(--teal);color:#fff;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-left:5px solid var(--teal);padding:10px 12px}
+.kpi b{display:block;font-size:26px;line-height:1.1}
+.kpi.d{border-left-color:var(--red)} .kpi.d b{color:var(--red)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);padding:12px}
+h2{font-size:16px;margin:0 0 8px}
+.vide{color:#5b6b70;padding:16px}
+#login{max-width:340px;margin:12vh auto;padding:20px;background:#fff;border:1px solid var(--line)}
+#login input{width:100%;margin:10px 0}
+#msg{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:4px;display:none;z-index:9}
+.hide{display:none!important}
+@media print{header,nav,.bar,#msg{display:none}.scroll{max-height:none;overflow:visible;border:0}body{background:#fff}table{font-size:9px}}
+</style>
+</head>
+<body>
+<div id="login">
+  <h2>Références reçues — HZ DAA</h2>
+  <p>Saisissez votre code d’accès.</p>
+  <input id="code" type="password" placeholder="Code d’accès" autocomplete="off">
+  <button class="btn" onclick="connexion()">Se connecter</button>
+</div>
+
+<div id="app" class="hide">
+<header>
+  <div><h1>Point des références reçues — Pédiatrie / Néonatologie</h1><small>Hôpital de Zone Djidja-Abomey-Agbangnizoun</small></div>
+  <div><span id="who"></span> <button class="btn alt" onclick="sortir()">Quitter</button></div>
+</header>
+<nav id="tabs">
+  <button data-t="saisie" class="on">Saisie du mois</button>
+  <button data-t="bord">Tableau de bord</button>
+  <button data-t="rapport">Rapport du mois</button>
+  <button data-t="admin" class="adm">Administration</button>
+</nav>
+<main>
+  <section id="saisie">
+    <div class="bar">
+      <label>Mois<input type="month" id="mois"></label>
+      <label>Zone sanitaire de provenance<select id="zone"></select></label>
+      <button class="btn" onclick="grille()">Afficher</button>
+      <button class="btn" id="bsave" onclick="enregistrer()">Enregistrer</button>
+    </div>
+    <p class="vide" style="padding:0 0 8px">Total = avec fiche + sans fiche. Une cellule jaune signale une incohérence (moyens de transport ≠ total, ou décès &gt; total).</p>
+    <div id="grille" class="scroll"></div>
+  </section>
+
+  <section id="bord" class="hide">
+    <div class="bar">
+      <label>Mois<select id="bmois"></select></label>
+      <label>Zone<select id="bzone"><option value="">Toutes</option></select></label>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="card"><h2>Références reçues et taux de décès par mois</h2><canvas id="ch" height="200"></canvas></div>
+      <div class="card"><h2>FOSA référant le plus (mois choisi)</h2><div id="top"></div></div>
+    </div>
+  </section>
+
+  <section id="rapport" class="hide">
+    <div class="bar">
+      <label>Mois<select id="rmois"></select></label>
+      <button class="btn" onclick="window.print()">Imprimer / PDF</button>
+      <button class="btn alt" onclick="csv()">Exporter toutes les données (CSV)</button>
+    </div>
+    <h2 id="rtitre"></h2>
+    <div id="rtab" class="scroll"></div>
+  </section>
+
+  <section id="admin" class="hide">
+    <div class="grid2">
+      <div class="card">
+        <h2>Liste des FOSA par zone</h2>
+        <label>Zone<select id="azone"></select></label>
+        <label>Une FOSA par ligne<textarea id="alist" rows="12"></textarea></label>
+        <p><button class="btn" onclick="saveFosa()">Enregistrer la liste</button></p>
+      </div>
+      <div class="card">
+        <h2>Utilisateurs</h2>
+        <div id="ulist"></div>
+        <div class="bar" style="margin-top:10px">
+          <label>Nom<input id="un"></label>
+          <label>Code<input id="uc"></label>
+          <label>Rôle<select id="ur"><option value="saisie">Saisie</option><option value="admin">Administrateur</option></select></label>
+          <label>Zone<select id="uz"></select></label>
+          <button class="btn" onclick="saveUser()">Ajouter / modifier</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+<div id="msg"></div>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const Z=['DAA','ZOBOZA'];
+const L={avec_fiche:'Avec fiche',sans_fiche:'Sans fiche',ambulance:'Ambulance',moto:'Moto',autre:'Autre moyen',alerte:'Alerte',diag_correct:'Diagnostic correct',justifiee:'Justifiée',adequate:'Adéquate',opportune:'Opportune',gueris:'Guéris',evacue:'Évacués',scam:'SCAM',evade:'Évadés',decedes:'Décédés'};
+const GR=[['Références',['avec_fiche','sans_fiche','ambulance','moto','autre']],['Qualité des références',['alerte','diag_correct','justifiee','adequate','opportune']],['Évolution du cas',['gueris','evacue','scam','evade','decedes']]];
+const N=GR.flatMap(g=>g[1]);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let CODE=localStorage.getItem('hzdaa_code')||'',USER=null,DATA={fosa:[],saisies:[]},CH=null;
+
+function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',3500)}
+async function api(action,p={}){
+  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action,code:CODE,...p})});return await r.json()}
+  catch(e){return {ok:false,error:'Connexion impossible. Vérifiez le réseau.'}}
+}
+async function connexion(){
+  CODE=$('code').value.trim()||CODE;
+  const r=await api('data');
+  if(!r.ok){msg(r.error);return}
+  localStorage.setItem('hzdaa_code',CODE);USER=r.user;DATA=r;demarrer();
+}
+function sortir(){localStorage.removeItem('hzdaa_code');location.reload()}
+function demarrer(){
+  $('login').classList.add('hide');$('app').classList.remove('hide');
+  $('who').textContent=USER.nom+' · '+(USER.role==='admin'?'Administrateur':'Saisie '+USER.zone)+'  ';
+  document.querySelectorAll('.adm').forEach(b=>b.classList.toggle('hide',USER.role!=='admin'));
+  const zs=USER.zone==='TOUTES'?Z:[USER.zone];
+  $('zone').innerHTML=zs.map(z=>`<option>${z}</option>`).join('');
+  $('bzone').innerHTML='<option value="">Toutes</option>'+Z.map(z=>`<option>${z}</option>`).join('');
+  $('azone').innerHTML=$('uz').innerHTML=Z.map(z=>`<option>${z}</option>`).join('');
+  $('uz').innerHTML+='<option>TOUTES</option>';
+  $('mois').value=new Date().toISOString().slice(0,7);
+  majMois();grille();
+}
+document.getElementById('tabs').onclick=e=>{
+  const t=e.target.dataset.t;if(!t)return;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b===e.target));
+  ['saisie','bord','rapport','admin'].forEach(s=>$(s).classList.toggle('hide',s!==t));
+  if(t==='bord')dash();if(t==='rapport')rapport();if(t==='admin'){fosaAdmin();users()}
+};
+function mois(){const s=[...new Set(DATA.saisies.map(r=>r.mois))].sort().reverse();const c=$('mois').value;if(c&&!s.includes(c))s.unshift(c);return s}
+function majMois(){
+  const o=mois().map(m=>`<option>${m}</option>`).join('');
+  [['bmois'],['rmois']].forEach(([i])=>{const v=$(i).value;$(i).innerHTML=o;if(v)$(i).value=v});
+  $('bmois').onchange=dash;$('bzone').onchange=dash;$('rmois').onchange=rapport;
+}
+
+/* ---------- Tableau commun (canevas du fichier Excel) ---------- */
+function entete(){
+  return `<thead><tr><th rowspan=2>FOSA</th>
+  <th colspan=5>Références</th><th rowspan=2>Total</th><th colspan=5>Qualité des références</th><th colspan=5>Évolution du cas</th>
+  <th rowspan=2>Taux de décès</th><th rowspan=2>Cause(s) de décès</th><th rowspan=2>Délai / admission</th></tr>
+  <tr>${N.map(c=>`<th>${L[c]}</th>`).join('')}</tr></thead>`.replace('<th colspan=5>Qualité','<th colspan=5>Qualité');
+}
+const num=v=>v===''||v==null?0:+v||0;
+const tot=r=>num(r.avec_fiche)+num(r.sans_fiche);
+const taux=r=>tot(r)?(num(r.decedes)/tot(r)*100).toFixed(1)+' %':'';
+function ligneRO(nom,r,cls){
+  const c=(k)=>`<td>${r[k]??''}</td>`;
+  return `<tr class="${cls||''}"><th>${esc(nom)}</th>${N.slice(0,5).map(c).join('')}<td>${r.tot??tot(r)}</td>${N.slice(5).map(c).join('')}<td>${r.taux??taux(r)}</td><td>${esc(r.cause_deces||'')}</td><td>${esc(r.delai_deces||'')}</td></tr>`;
+}
+function somme(list){const s={};N.forEach(c=>s[c]=list.reduce((a,r)=>a+num(r[c]),0));s.tot=s.avec_fiche+s.sans_fiche;s.taux=s.tot?(s.decedes/s.tot*100).toFixed(1)+' %':'';return s}
+
+/* ---------- Saisie ---------- */
+function grille(){
+  const m=$('mois').value,z=$('zone').value;if(!m)return msg('Choisissez un mois');
+  const fl=DATA.fosa.filter(f=>f.zone===z).map(f=>f.fosa);
+  if(!fl.length){$('grille').innerHTML='<p class="vide">Aucune FOSA pour cette zone. L’administrateur doit d’abord saisir la liste (onglet Administration).</p>';return}
+  let h='<table id="tg">'+entete()+'<tbody>';
+  fl.forEach(f=>{
+    const s=DATA.saisies.find(r=>r.mois===m&&r.zone===z&&r.fosa===f)||{};
+    const inp=c=>`<td><input type="number" min="0" data-c="${c}" value="${s[c]??''}"></td>`;
+    h+=`<tr data-f="${esc(f)}"><th>${esc(f)}</th>${N.slice(0,5).map(inp).join('')}<td class="calc" data-k="tot"></td>${N.slice(5).map(inp).join('')}<td class="calc" data-k="taux"></td><td><input class="txt" data-c="cause_deces" value="${esc(s.cause_deces)}"></td><td><input class="txt" data-c="delai_deces" value="${esc(s.delai_deces)}"></td></tr>`;
+  });
+  $('grille').innerHTML=h+'</tbody></table>';
+  document.querySelectorAll('#tg tbody tr').forEach(calc);
+  $('tg').oninput=e=>calc(e.target.closest('tr'));
+}
+function lire(tr){const o={};tr.querySelectorAll('input').forEach(i=>o[i.dataset.c]=i.value);return o}
+function calc(tr){
+  const o=lire(tr);tr.querySelector('[data-k=tot]').textContent=tot(o)||'';tr.querySelector('[data-k=taux]').textContent=taux(o);
+  const tr3=num(o.ambulance)+num(o.moto)+num(o.autre),bad=tr3&&tr3!==tot(o);
+  [2,3,4].forEach(i=>tr.children[i+1].classList.toggle('warn',!!bad));
+  tr.querySelector('[data-c=decedes]').parentNode.classList.toggle('warn',num(o.decedes)>tot(o));
+}
+async function enregistrer(){
+  const m=$('mois').value,z=$('zone').value,rows=[];
+  document.querySelectorAll('#tg tbody tr').forEach(tr=>{
+    const o=lire(tr);if(Object.values(o).every(v=>v===''))return;
+    rows.push({mois:m,zone:z,fosa:tr.dataset.f,...o});
+  });
+  if(!rows.length)return msg('Rien à enregistrer');
+  $('bsave').disabled=true;
+  const r=await api('save',{rows});$('bsave').disabled=false;
+  if(!r.ok)return msg(r.error);
+  DATA.saisies=r.saisies;majMois();msg('Enregistré : '+rows.length+' FOSA pour '+m);
+}
+
+/* ---------- Tableau de bord ---------- */
+function dash(){
+  const m=$('bmois').value,z=$('bzone').value;
+  const sel=DATA.saisies.filter(r=>r.mois===m&&(!z||r.zone===z));
+  if(!sel.length){$('kpis').innerHTML='<p class="vide">Aucune donnée pour ce mois.</p>';$('top').innerHTML='';if(CH)CH.destroy();return}
+  const s=somme(sel),p=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+  const k=(t,v,c)=>`<div class="kpi ${c||''}"><b>${v}</b>${t}</div>`;
+  $('kpis').innerHTML=k('références reçues',s.tot)+k('avec fiche',p(s.avec_fiche,s.tot))+k('par ambulance',p(s.ambulance,s.tot))+k('diagnostic correct',p(s.diag_correct,s.tot))+k('justifiées',p(s.justifiee,s.tot))+k('guéris',p(s.gueris,s.tot))+k('décès',s.decedes,'d')+k('taux de décès',s.taux||'–','d');
+  const t=sel.map(r=>({f:r.zone+' · '+r.fosa,n:tot(r)})).sort((a,b)=>b.n-a.n).slice(0,10);
+  $('top').innerHTML='<table><thead><tr><th>FOSA</th><th>Références</th></tr></thead><tbody>'+t.map(x=>`<tr><td style="text-align:left">${esc(x.f)}</td><td>${x.n}</td></tr>`).join('')+'</tbody></table>';
+  const ms=[...new Set(DATA.saisies.map(r=>r.mois))].sort();
+  const ag=ms.map(x=>somme(DATA.saisies.filter(r=>r.mois===x&&(!z||r.zone===z))));
+  if(CH)CH.destroy();
+  CH=new Chart($('ch'),{data:{labels:ms,datasets:[
+    {type:'bar',label:'Références',data:ag.map(a=>a.tot),backgroundColor:'#0f5c63',yAxisID:'y'},
+    {type:'line',label:'Taux de décès (%)',data:ag.map(a=>a.tot?+(a.decedes/a.tot*100).toFixed(1):null),borderColor:'#b4380f',backgroundColor:'#b4380f',yAxisID:'y1'}]},
+    options:{scales:{y:{beginAtZero:true,title:{display:true,text:'Références'}},y1:{position:'right',beginAtZero:true,grid:{drawOnChartArea:false},title:{display:true,text:'Taux de décès (%)'}}}}});
+}
+
+/* ---------- Rapport du mois (canevas) ---------- */
+function rapport(){
+  const m=$('rmois').value;if(!m){$('rtab').innerHTML='<p class="vide">Aucune donnée.</p>';return}
+  $('rtitre').textContent='Point des références reçues en pédiatrie / néonatologie — '+m;
+  let h='<table>'+entete()+'<tbody>',all=[];
+  Z.forEach(z=>{
+    const fl=DATA.fosa.filter(f=>f.zone===z).map(f=>f.fosa);
+    const du=DATA.saisies.filter(r=>r.mois===m&&r.zone===z);
+    [...new Set([...fl,...du.map(r=>r.fosa)])].forEach(f=>h+=ligneRO(z+' · '+f,du.find(r=>r.fosa===f)||{}));
+    h+=ligneRO('Sous-total '+z,somme(du),'sub');all=all.concat(du);
+  });
+  $('rtab').innerHTML=h+ligneRO('TOTAL DES RÉFÉRENCES',somme(all),'gen')+'</tbody></table>';
+}
+function csv(){
+  const h=['mois','zone','fosa',...N,'cause_deces','delai_deces','saisi_par'];
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const t=[h.join(';')].concat(DATA.saisies.map(r=>h.map(k=>q(r[k])).join(';'))).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='references_HZ_DAA.csv';a.click();
+}
+
+/* ---------- Administration ---------- */
+function fosaAdmin(){$('alist').value=DATA.fosa.filter(f=>f.zone===$('azone').value).map(f=>f.fosa).join('\n');$('azone').onchange=fosaAdmin}
+async function saveFosa(){
+  const list=$('alist').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const r=await api('setFosa',{zone:$('azone').value,list});
+  if(!r.ok)return msg(r.error);DATA.fosa=r.fosa;msg('Liste enregistrée ('+list.length+' FOSA)');
+}
+function dessinerUsers(us){
+  $('ulist').innerHTML='<table><thead><tr><th>Nom</th><th>Code</th><th>Rôle</th><th>Zone</th><th></th></tr></thead><tbody>'+us.map(u=>`<tr><td>${esc(u.nom)}</td><td>${esc(u.code)}</td><td>${esc(u.role)}</td><td>${esc(u.zone)}</td><td><button class="btn red" onclick="delUser('${esc(u.nom).replace(/'/g,'’')}')">Supprimer</button></td></tr>`).join('')+'</tbody></table>';
+}
+async function users(){const r=await api('users');if(r.ok)dessinerUsers(r.users)}
+async function saveUser(){
+  const u={nom:$('un').value.trim(),code:$('uc').value.trim(),role:$('ur').value,zone:$('uz').value};
+  if(!u.nom||!u.code)return msg('Nom et code obligatoires');
+  const r=await api('saveUser',{u});if(!r.ok)return msg(r.error);dessinerUsers(r.users);$('un').value=$('uc').value='';msg('Utilisateur enregistré');
+}
+async function delUser(nom){
+  if(!confirm('Supprimer '+nom+' ?'))return;
+  const r=await api('delUser',{nom});if(r.ok)dessinerUsers(r.users);else msg(r.error);
+}
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')connexion()});
+if(CODE)connexion();
+</script>
+</body>
+</html>
