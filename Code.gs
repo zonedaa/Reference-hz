@@ -10,7 +10,10 @@ function sh_(name, head) {
   return s;
 }
 function setup() {
-  sh_('Saisies', HEAD); sh_('FOSA', ['zone','fosa']);
+  sh_('Saisies', HEAD);
+  const f = sh_('FOSA', ['zone','commune','fosa','type']);
+  const h = f.getRange(1, 1, 1, Math.max(f.getLastColumn(), 1)).getValues()[0];
+  if (h[1] === 'fosa') { f.insertColumnAfter(1); f.getRange(1, 2).setValue('commune'); f.getRange(1, 4).setValue('type'); } // ancien format zone|fosa
   const u = sh_('Utilisateurs', ['nom','code','role','zone']);
   if (u.getLastRow() < 2) u.appendRow(['Administrateur','ADMIN-2026','admin','TOUTES']);
 }
@@ -52,9 +55,8 @@ function doPost(e) {
     if (!admin) return out_({ok:false, error:'Réservé à l’administrateur'});
 
     if (q.action === 'setFosa') {
-      const s = sh_('FOSA'), keep = rows_(s).filter(r => r.zone !== q.zone);
-      s.clearContents(); s.appendRow(['zone','fosa']);
-      keep.concat(q.list.map(f => ({zone:q.zone, fosa:f}))).forEach(r => s.appendRow([r.zone, r.fosa]));
+      const s = sh_('FOSA'); s.clearContents(); s.appendRow(['zone','commune','fosa','type']);
+      q.list.forEach(f => s.appendRow([f.zone, f.commune, f.fosa, f.type]));
       return out_({ok:true, fosa:rows_(s)});
     }
     if (q.action === 'users') return out_({ok:true, users:rows_(sh_('Utilisateurs'))});

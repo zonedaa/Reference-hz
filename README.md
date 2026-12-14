@@ -10,7 +10,7 @@ Application GitHub Pages + Google Apps Script + Google Sheet, d'après le caneva
 3. *Déployer > Nouveau déploiement > Application web* : exécuter en tant que **Moi**, accès **Tout le monde**. Copiez l'URL `/exec`.
 4. Collez cette URL dans `config.js`.
 5. **GitHub** : créez un dépôt, déposez `index.html` et `config.js`, puis *Settings > Pages > Deploy from branch (main, /root)*.
-6. Ouvrez l'application, connectez-vous en administrateur, onglet **Administration** : saisissez les FOSA de DAA et ZOBOZA, puis créez les codes des utilisateurs (zone DAA, ZOBOZA ou TOUTES).
+6. Ouvrez l'application, connectez-vous en administrateur, onglet **Administration** : importez le canevas des formations sanitaires (Zone, Commune, Centre de santé, Type public/privé : modèle Excel téléchargeable) ou ajoutez-les ligne par ligne, puis créez les codes des utilisateurs (zone DAA, ZOBOZA ou TOUTES).
 
 ## Utilisation mensuelle
 - Chaque agent choisit le mois et la zone, remplit la ligne de chaque FOSA, puis clique sur **Enregistrer** (une ligne = mois + zone + FOSA ; réenregistrer met à jour).
