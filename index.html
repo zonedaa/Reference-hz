@@ -73,7 +73,7 @@ h2{font-size:16px;margin:0 0 8px}
     <div class="bar">
       <label>Mois<input type="month" id="mois"></label>
       <label>Zone sanitaire de provenance<select id="zone"></select></label>
-      <button class="btn" onclick="grille()">Afficher</button>
+      <button class="btn" onclick="actualiser().then(grille)">Afficher</button>
       <button class="btn" id="bsave" onclick="enregistrer()">Enregistrer</button>
     </div>
     <p class="vide" style="padding:0 0 8px">Total = avec fiche + sans fiche. Une cellule jaune signale une incohérence (moyens de transport ≠ total, ou décès &gt; total).</p>
@@ -89,6 +89,7 @@ h2{font-size:16px;margin:0 0 8px}
     <div class="grid2">
       <div class="card"><h2>Références reçues et taux de décès par mois</h2><canvas id="ch" height="200"></canvas></div>
       <div class="card"><h2>FOSA référant le plus (mois choisi)</h2><div id="top"></div></div>
+      <div class="card" style="grid-column:1/-1"><h2>Complétude de la saisie du mois</h2><div id="compl"></div></div>
       <div class="card" style="grid-column:1/-1"><h2>Par commune et par type de centre</h2><div id="par"></div></div>
     </div>
   </section>
@@ -117,6 +118,7 @@ h2{font-size:16px;margin:0 0 8px}
         <label>Ou collez des lignes depuis Excel (Zone, Commune, Centre de santé, Type ; la zone est facultative)<textarea id="apaste" rows="3"></textarea></label>
         <p><button class="btn alt" onclick="collerFosa()">Ajouter les lignes collées</button></p>
         <datalist id="dcom"></datalist>
+        <p class="vide" style="padding:0 0 8px">Les centres importés ou modifiés sont enregistrés automatiquement et apparaissent aussitôt dans la saisie, le rapport et le tableau de bord. Une ligne sans commune n’est pas enregistrée.</p>
         <div class="scroll"><table id="atab"></table></div>
       </div>
       <div class="card">
@@ -141,6 +143,8 @@ h2{font-size:16px;margin:0 0 8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const Z=['DAA','ZOBOZA'];
+// Cibles indicatives (en %) : à ajuster selon vos normes. Un indicateur hors cible passe en rouge.
+const SEUILS={avec_fiche:80,diag_correct:80,justifiee:80,adequate:80,opportune:80,deces_max:5};
 const L={avec_fiche:'Avec fiche',sans_fiche:'Sans fiche',ambulance:'Ambulance',moto:'Moto',autre:'Autre moyen',alerte:'Alerte',diag_correct:'Diagnostic correct',justifiee:'Justifiée',adequate:'Adéquate',opportune:'Opportune',gueris:'Guéris',evacue:'Évacués',scam:'SCAM',evade:'Évadés',decedes:'Décédés'};
 const GR=[['Références',['avec_fiche','sans_fiche','ambulance','moto','autre']],['Qualité des références',['alerte','diag_correct','justifiee','adequate','opportune']],['Évolution du cas',['gueris','evacue','scam','evade','decedes']]];
 const N=GR.flatMap(g=>g[1]);
@@ -172,11 +176,16 @@ function demarrer(){
   $('mois').value=new Date().toISOString().slice(0,7);
   majMois();grille();
 }
-document.getElementById('tabs').onclick=e=>{
+let NEEDGRID=false;
+async function actualiser(){const r=await api('data');if(r.ok)DATA=r}
+document.getElementById('tabs').onclick=async e=>{
   const t=e.target.dataset.t;if(!t)return;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b===e.target));
   ['saisie','bord','rapport','admin'].forEach(s=>$(s).classList.toggle('hide',s!==t));
-  if(t==='bord')dash();if(t==='rapport')rapport();if(t==='admin'){fosaAdmin();users()}
+  if(t==='saisie'&&NEEDGRID){NEEDGRID=false;grille()}
+  if(t==='bord'){await actualiser();majMois();dash()}
+  if(t==='rapport'){await actualiser();majMois();rapport()}
+  if(t==='admin'){await actualiser();fosaAdmin();users()}
 };
 function mois(){const s=[...new Set(DATA.saisies.map(r=>r.mois))].sort().reverse();const c=$('mois').value;if(c&&!s.includes(c))s.unshift(c);return s}
 function majMois(){
@@ -239,16 +248,32 @@ async function enregistrer(){
 }
 
 /* ---------- Tableau de bord ---------- */
+function complet(sel,z){
+  const zs=z?[z]:Z,att=zs.flatMap(zz=>fosas(zz).map(f=>({...f,zone:zz})));
+  const fait=new Set(sel.map(r=>r.zone+'|'+r.fosa)),cm={};
+  att.forEach(f=>{const k=f.zone+' · '+(f.commune||'—');(cm[k]=cm[k]||[]).push(f)});
+  const lg=Object.entries(cm).sort().map(([k,v])=>{
+    const mq=v.filter(f=>!fait.has(f.zone+'|'+f.fosa)),pct=Math.round((v.length-mq.length)/v.length*100);
+    return `<tr><td style="text-align:left">${esc(k)}</td><td>${v.length-mq.length} / ${v.length}</td><td class="${pct<100?'warn':''}"><b>${pct} %</b></td><td style="text-align:left">${mq.length?esc(mq.map(f=>f.fosa+' ('+f.type+')').join(', ')):'Complet'}</td></tr>`}).join('');
+  $('compl').innerHTML=att.length?`<div class="scroll"><table><thead><tr><th>Commune</th><th>Saisies</th><th>Complétude</th><th>Centres sans saisie</th></tr></thead><tbody>${lg}</tbody></table></div>`:'<p class="vide">Aucune formation sanitaire enregistrée (onglet Administration).</p>';
+  return att.length?Math.round(att.filter(f=>fait.has(f.zone+'|'+f.fosa)).length/att.length*100):null;
+}
 function dash(){
   const m=$('bmois').value,z=$('bzone').value;
   const sel=DATA.saisies.filter(r=>r.mois===m&&(!z||r.zone===z));
+  const cp=complet(sel,z);
   if(!sel.length){$('kpis').innerHTML='<p class="vide">Aucune donnée pour ce mois.</p>';$('top').innerHTML=$('par').innerHTML='';if(CH)CH.destroy();return}
-  const s=somme(sel),p=(a,b)=>b?Math.round(a/b*100)+' %':'–';
-  const k=(t,v,c)=>`<div class="kpi ${c||''}"><b>${v}</b>${t}</div>`;
-  $('kpis').innerHTML=k('références reçues',s.tot)+k('avec fiche',p(s.avec_fiche,s.tot))+k('par ambulance',p(s.ambulance,s.tot))+k('diagnostic correct',p(s.diag_correct,s.tot))+k('justifiées',p(s.justifiee,s.tot))+k('guéris',p(s.gueris,s.tot))+k('décès',s.decedes,'d')+k('taux de décès',s.taux||'–','d');
+  const T=SEUILS,s=somme(sel),pc=(a,b)=>b?Math.round(a/b*100):null,p=(a,b)=>pc(a,b)==null?'–':pc(a,b)+' %';
+  const ms0=[...new Set(DATA.saisies.map(r=>r.mois))].sort(),pm=ms0[ms0.indexOf(m)-1];
+  const s0=pm?somme(DATA.saisies.filter(r=>r.mois===pm&&(!z||r.zone===z))):null;
+  const dl=(a,b,inv)=>{if(!s0||a==null||b==null||a===b)return '';const up=a>b;return `<br><small style="color:${up===!inv?'#0f5c63':'#b4380f'}">${up?'▲':'▼'} ${Math.abs(Math.round((a-b)*10)/10)} vs ${pm}</small>`};
+  const k=(t,v,o={})=>`<div class="kpi ${o.bad?'d':''}"><b>${v}</b>${t}${o.bad?' ⚠':''}${o.c?`<br><small>cible ${o.c}</small>`:''}${o.x||''}</div>`;
+  const ind=(t,col)=>{const v=pc(s[col],s.tot),v0=s0?pc(s0[col],s0.tot):null;return k(t,v==null?'–':v+' %',{bad:v!=null&&v<T[col],c:'≥ '+T[col]+' %',x:dl(v,v0)})};
+  const tx=s.tot?s.decedes/s.tot*100:null,tx0=s0&&s0.tot?s0.decedes/s0.tot*100:null;
+  $('kpis').innerHTML=k('références reçues',s.tot,{x:dl(s.tot,s0&&s0.tot)})+k('complétude de la saisie',cp==null?'–':cp+' %',{bad:cp!=null&&cp<100})+ind('avec fiche','avec_fiche')+k('par ambulance',p(s.ambulance,s.tot))+ind('diagnostic correct','diag_correct')+ind('justifiées','justifiee')+ind('adéquates','adequate')+ind('opportunes','opportune')+k('guéris',p(s.gueris,s.tot))+k('décès',s.decedes,{bad:s.decedes>0})+k('taux de décès',tx==null?'–':tx.toFixed(1)+' %',{bad:tx!=null&&tx>T.deces_max,c:'≤ '+T.deces_max+' %',x:dl(tx==null?null:+tx.toFixed(1),tx0==null?null:+tx0.toFixed(1),true)});
   const t=sel.map(r=>({f:r.zone+' · '+r.fosa,n:tot(r)})).sort((a,b)=>b.n-a.n).slice(0,10);
   $('top').innerHTML='<table><thead><tr><th>FOSA</th><th>Références</th></tr></thead><tbody>'+t.map(x=>`<tr><td style="text-align:left">${esc(x.f)}</td><td>${x.n}</td></tr>`).join('')+'</tbody></table>';
-  const grp=fn=>{const g={};sel.forEach(r=>{const k=fn(r);(g[k]=g[k]||[]).push(r)});return Object.entries(g).sort().map(([k,v])=>{const s=somme(v);return `<tr><td style="text-align:left">${esc(k)}</td><td>${s.tot}</td><td>${s.decedes}</td><td>${s.taux||'–'}</td></tr>`}).join('')};
+  const grp=fn=>{const g={};sel.forEach(r=>{const k=fn(r);(g[k]=g[k]||[]).push(r)});return Object.entries(g).sort().map(([k,v])=>{const s=somme(v);const tv=s.tot?s.decedes/s.tot*100:0;return `<tr><td style="text-align:left">${esc(k)}</td><td>${s.tot}</td><td>${s.decedes}</td><td style="${tv>SEUILS.deces_max?'color:#b4380f;font-weight:700':''}">${s.taux||'–'}</td></tr>`}).join('')};
   const th=x=>`<thead><tr><th>${x}</th><th>Références</th><th>Décès</th><th>Taux de décès</th></tr></thead>`;
   $('par').innerHTML=`<div class="grid2"><div class="scroll"><table>${th('Commune')}<tbody>${grp(r=>r.zone+' · '+(meta(r.zone,r.fosa).commune||'—'))}</tbody></table></div><div class="scroll"><table>${th('Type')}<tbody>${grp(r=>meta(r.zone,r.fosa).type||'Non précisé')}</tbody></table></div></div>`;
   const ms=[...new Set(DATA.saisies.map(r=>r.mois))].sort();
@@ -295,10 +320,11 @@ function dessinerAdm(){
   const ls=ADM.map((f,i)=>({f,i})).filter(x=>x.f.zone===z).sort((a,b)=>(a.f.commune+a.f.fosa).localeCompare(b.f.commune+b.f.fosa));
   $('dcom').innerHTML=[...new Set(ADM.map(f=>f.commune).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
   $('atab').innerHTML='<thead><tr><th>Commune</th><th>Centre de santé</th><th>Type</th><th></th></tr></thead><tbody>'+(ls.length?ls.map(({f,i})=>`<tr><td><input list="dcom" class="txt" data-i="${i}" data-k="commune" value="${esc(f.commune)}"></td><td><input class="txt" style="width:280px" data-i="${i}" data-k="fosa" value="${esc(f.fosa)}"></td><td><select data-i="${i}" data-k="type"><option${f.type==='Public'?' selected':''}>Public</option><option${f.type==='Privé'?' selected':''}>Privé</option></select></td><td><button class="btn red" onclick="supLigne(${i})">Retirer</button></td></tr>`).join(''):'<tr><td colspan="4" class="vide">Aucune formation sanitaire pour cette zone. Importez le canevas ou ajoutez une ligne.</td></tr>')+'</tbody>';
-  $('atab').oninput=$('atab').onchange=e=>{const d=e.target.dataset;if(d.k)ADM[d.i][d.k]=e.target.value};
+  $('atab').oninput=e=>{const d=e.target.dataset;if(d.k)ADM[d.i][d.k]=e.target.value};
+  $('atab').onchange=e=>{const d=e.target.dataset;if(d.k){ADM[d.i][d.k]=e.target.value;saveFosa(true)}};
 }
 function addLigne(){ADM.push({zone:$('azone').value,commune:'',fosa:'',type:'Public'});dessinerAdm()}
-function supLigne(i){ADM.splice(i,1);dessinerAdm()}
+function supLigne(i){ADM.splice(i,1);dessinerAdm();saveFosa(true,'Centre retiré')}
 function ajouter(rows){
   const z0=$('azone').value;let n=0;
   rows.forEach(r=>{
@@ -308,7 +334,8 @@ function ajouter(rows){
     if(!r[1]||ADM.some(f=>f.zone===z&&f.commune===r[0]&&f.fosa===r[1]))return;
     ADM.push({zone:z,commune:r[0],fosa:r[1],type:typ(r[2])});n++;
   });
-  dessinerAdm();msg(n+' ligne(s) ajoutée(s). Cliquez sur « Enregistrer la liste ».');
+  dessinerAdm();
+  if(n)saveFosa(true,n+' centre(s) importé(s) et enregistré(s)');else msg('Aucun nouveau centre à ajouter');
 }
 function collerFosa(){ajouter($('apaste').value.split('\n').map(l=>l.split(/\t|;/)));$('apaste').value=''}
 $('afile').onchange=async e=>{
@@ -320,11 +347,16 @@ function modele(){
   const ws=XLSX.utils.aoa_to_sheet([['Zone sanitaire','Commune','Centre de santé','Type'],['DAA','Abomey','CS Exemple 1','Public'],['DAA','Djidja','Clinique Exemple','Privé'],['ZOBOZA','Bohicon','CS Exemple 2','Public']]);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'FOSA');XLSX.writeFile(wb,'modele_FOSA.xlsx');
 }
-async function saveFosa(){
-  const list=ADM.filter(f=>f.fosa.trim()).map(f=>({zone:f.zone,commune:f.commune.trim(),fosa:f.fosa.trim(),type:f.type}));
-  if(list.some(f=>!f.commune))return msg('Renseignez la commune de chaque centre de santé');
+let SV=Promise.resolve();
+function saveFosa(auto,txt){SV=SV.then(()=>sauver(auto===true,txt));return SV}
+async function sauver(auto,txt){
+  const tous=ADM.filter(f=>f.fosa.trim()).map(f=>({zone:f.zone,commune:f.commune.trim(),fosa:f.fosa.trim(),type:f.type}));
+  const list=tous.filter(f=>f.commune);
+  if(!auto&&list.length<tous.length)return msg('Renseignez la commune de chaque centre de santé');
   const r=await api('setFosa',{list});
-  if(!r.ok)return msg(r.error);DATA.fosa=r.fosa;fosaAdmin();msg('Liste enregistrée ('+list.length+' formations sanitaires)');
+  if(!r.ok)return msg(r.error);
+  DATA.fosa=r.fosa;NEEDGRID=true;if(!auto)fosaAdmin();
+  msg(txt||(auto?'Enregistré : ':'Liste enregistrée : ')+list.length+' formations sanitaires');
 }
 function dessinerUsers(us){
   $('ulist').innerHTML='<table><thead><tr><th>Nom</th><th>Code</th><th>Rôle</th><th>Zone</th><th></th></tr></thead><tbody>'+us.map(u=>`<tr><td>${esc(u.nom)}</td><td>${esc(u.code)}</td><td>${esc(u.role)}</td><td>${esc(u.zone)}</td><td><button class="btn red" onclick="delUser('${esc(u.nom).replace(/'/g,'’')}')">Supprimer</button></td></tr>`).join('')+'</tbody></table>';

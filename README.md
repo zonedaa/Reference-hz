@@ -20,3 +20,7 @@ Application GitHub Pages + Google Apps Script + Google Sheet, d'après le caneva
 ## Règles de calcul
 - Total = avec fiche + sans fiche ; taux de décès = décédés ÷ total.
 - Cellule jaune : moyens de transport ≠ total, ou décès > total.
+
+## Cibles et alertes
+Les cibles (≥ 80 % pour avec fiche, diagnostic correct, justifiées, adéquates, opportunes ; taux de décès ≤ 5 %) sont indicatives. Modifiez la constante `SEUILS` en haut du script de `index.html` selon vos normes.
+Le tableau de bord compare chaque indicateur au mois précédent et affiche la complétude de la saisie par commune.
