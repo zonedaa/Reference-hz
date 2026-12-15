@@ -1,26 +1,33 @@
-# Références reçues — HZ DAA (application web)
+# Références reçues — HZ DAA (application installable)
 
-Application GitHub Pages + Google Apps Script + Google Sheet, d'après le canevas
-« Point des références reçues en pédiatrie/néonatologie ».
+Application web installable (PWA) : GitHub Pages + Google Apps Script + Google Sheet.
 
-## Mise en route (15 min)
-1. **Google Sheet** : ouvrez votre feuille, puis *Extensions > Apps Script*. Collez le contenu de `Code.gs`, enregistrez.
-2. Exécutez la fonction `setup` une fois (autorisez l'accès). Elle crée les onglets `Saisies`, `FOSA`, `Utilisateurs`
-   et un administrateur par défaut : code **ADMIN-2026** (changez-le dans l'onglet `Utilisateurs`).
-3. *Déployer > Nouveau déploiement > Application web* : exécuter en tant que **Moi**, accès **Tout le monde**. Copiez l'URL `/exec`.
-4. Collez cette URL dans `config.js`.
-5. **GitHub** : créez un dépôt, déposez `index.html` et `config.js`, puis *Settings > Pages > Deploy from branch (main, /root)*.
-6. Ouvrez l'application, connectez-vous en administrateur, onglet **Administration** : importez le canevas des formations sanitaires (Zone, Commune, Centre de santé, Type public/privé : modèle Excel téléchargeable) ou ajoutez-les ligne par ligne, puis créez les codes des utilisateurs (zone DAA, ZOBOZA ou TOUTES).
+## Contenu du dossier (à déposer à la racine du dépôt GitHub)
+- `index.html`, `config.js`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, `logo.png`, dossier `icons/` : l'application.
+- `Code.gs` : à coller dans Apps Script (il ne va pas sur GitHub).
 
-## Utilisation mensuelle
-- Chaque agent choisit le mois et la zone, remplit la ligne de chaque FOSA, puis clique sur **Enregistrer** (une ligne = mois + zone + FOSA ; réenregistrer met à jour).
-- **Tableau de bord** : indicateurs du mois, évolution mensuelle, FOSA les plus référantes.
-- **Rapport du mois** : le canevas Excel rempli (sous-totaux par zone, total général), impression/PDF et export CSV.
+## Mise en route
+1. Google Sheet > *Extensions > Apps Script* : remplacez le contenu par `Code.gs`, enregistrez.
+2. Exécutez la fonction `setup` et **autorisez l'accès** (Sheets et envoi d'emails, nécessaire pour la récupération du mot de passe).
+3. *Déployer > Gérer les déploiements > Modifier > Nouvelle version* (même URL). Premier déploiement : Application web, exécuter en « Moi », accès « Tout le monde ».
+4. `config.js` contient l'URL du déploiement (`/exec`).
+5. GitHub : déposez les fichiers à la racine, *Settings > Pages > Deploy from branch (main, /root)*.
 
-## Règles de calcul
+## Comptes
+- **Inscription libre, sans validation** : toute personne qui ouvre l'application ou un lien de saisie crée son compte (nom, email, mot de passe, zone) et entre directement, avec le rôle « Saisie ».
+- **Administrateur** (créé par `setup`) : identifiant `admin`, mot de passe `ADMIN-2026`. **Changez-le** dans Utilisateurs. Les anciens comptes à code se connectent avec leur nom comme identifiant et leur ancien code comme mot de passe.
+- Menu **Utilisateurs** (administrateur) : liste des comptes avec mots de passe affichés, modification du rôle ou de la zone, **désactivation / réactivation**, suppression. Un administrateur ne peut pas se désactiver lui-même.
+- **Mot de passe oublié** : l'email du compte reçoit un code à 6 chiffres (valable 30 min, 5 essais) pour choisir un nouveau mot de passe. Quota Google : environ 100 emails par jour avec un compte gratuit.
+
+## Deux façons d'utiliser l'application
+- **Application complète** (adresse du site ou application installée) : menu vertical à gauche avec les icônes Saisie du mois, Tableau de bord, Rapport du mois, et pour l'administrateur Formations sanitaires et Utilisateurs.
+- **Lien de saisie** (Formations sanitaires > « Copier le lien de saisie » ou « Copier le lien de la zone ») : la personne crée son compte ou se connecte, puis ne voit que le formulaire du centre.
+
+## Installation sur ordinateur et téléphone
+- Android / Chrome / Edge : bouton « Installer l'application » (écran de connexion ou menu), ou menu du navigateur > Installer.
+- iPhone / iPad (Safari) : Partager > Sur l'écran d'accueil.
+- L'affichage s'adapte à la rotation de l'écran (portrait et paysage).
+
+## Calculs et cibles
 - Total = avec fiche + sans fiche ; taux de décès = décédés ÷ total.
-- Cellule jaune : moyens de transport ≠ total, ou décès > total.
-
-## Cibles et alertes
-Les cibles (≥ 80 % pour avec fiche, diagnostic correct, justifiées, adéquates, opportunes ; taux de décès ≤ 5 %) sont indicatives. Modifiez la constante `SEUILS` en haut du script de `index.html` selon vos normes.
-Le tableau de bord compare chaque indicateur au mois précédent et affiche la complétude de la saisie par commune.
+- Cibles du tableau de bord (≥ 80 % pour avec fiche, diagnostic correct, justifiées, adéquates, opportunes ; taux de décès ≤ 5 %) : constante `SEUILS` en haut du script de `index.html`.

@@ -2,7 +2,15 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0f5c63">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Références">
 <title>Références reçues — HZ DAA</title>
 <style>
 :root{--ink:#16262e;--teal:#0f5c63;--paper:#f6f7f4;--line:#d3d9d5;--red:#b4380f;--sand:#e9efe9;--warn:#fff1c9}
@@ -32,6 +40,31 @@ td input.txt{width:150px;text-align:left}
 td.warn{background:var(--warn)}
 td.calc{background:var(--sand);font-weight:600}
 tr.sub td,tr.sub th{background:var(--sand);font-weight:700}
+fieldset{border:1px solid var(--line);background:#fff;margin:0 0 14px;padding:12px 14px;border-radius:4px}
+legend{font-weight:600;color:var(--teal);padding:0 6px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.fg input,.fg textarea{width:100%;font-size:16px}
+.fg .w{grid-column:1/-1}
+.tot{align-self:end;padding:6px 0}
+.alerte{color:var(--red);margin:0 0 10px}
+.chip{border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:16px;padding:5px 12px;margin:3px;cursor:pointer}
+#ff{max-width:900px}
+#app{display:flex;min-height:100vh}
+#cont{flex:1;min-width:0}
+#tabs{width:220px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex:none;padding:10px 8px;gap:4px;overflow-y:auto}
+#tabs .brand{display:flex;align-items:center;gap:8px;padding:4px 6px 12px;font-weight:700;color:var(--teal);line-height:1.2}
+#tabs .brand img{width:44px;height:44px}
+#tabs button.it{display:flex;align-items:center;gap:12px;border:0;background:none;padding:10px;border-radius:6px;cursor:pointer;color:var(--ink);font:inherit;text-align:left}
+#tabs button.it svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#tabs button.it span{pointer-events:none}
+#tabs button.it.on{background:var(--sand);color:var(--teal);font-weight:600}
+#tabs .sp{flex:1}
+@media(max-width:760px){#tabs{width:58px}#tabs .brand span,#tabs button.it span{display:none}#tabs .brand{justify-content:center;padding:4px 0 12px}#tabs button.it{justify-content:center}}
+#login img{width:92px;display:block;margin:0 auto 4px}
+#login h2{text-align:center}
+.tabs2{display:flex;gap:6px;margin-bottom:6px}
+.tabs2 button{flex:1;padding:8px;border:1px solid var(--line);background:#fff;cursor:pointer;border-radius:4px}
+.tabs2 button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 tr.com td,tr.com th{background:#f1f4f1;font-style:italic}
 tr.gen td,tr.gen th{background:var(--teal);color:#fff;font-weight:700}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
@@ -46,38 +79,77 @@ h2{font-size:16px;margin:0 0 8px}
 #login input{width:100%;margin:10px 0}
 #msg{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:4px;display:none;z-index:9}
 .hide{display:none!important}
-@media print{header,nav,.bar,#msg{display:none}.scroll{max-height:none;overflow:visible;border:0}body{background:#fff}table{font-size:9px}}
+@media print{header,#tabs,.bar,#msg{display:none}.scroll{max-height:none;overflow:visible;border:0}body{background:#fff}table{font-size:9px}}
 </style>
 </head>
 <body>
 <div id="login">
+  <img src="logo.png" alt="Logo">
   <h2>Références reçues — HZ DAA</h2>
-  <p>Saisissez votre code d’accès.</p>
-  <input id="code" type="password" placeholder="Code d’accès" autocomplete="off">
-  <button class="btn" onclick="connexion()">Se connecter</button>
+  <div class="tabs2"><button id="tbl" class="on" onclick="vue('lg')">Se connecter</button><button id="tbr" onclick="vue('rg')">Créer un compte</button></div>
+  <div id="lg">
+    <input id="lid" placeholder="Email ou identifiant" autocomplete="username">
+    <input id="lpw" type="password" placeholder="Mot de passe" autocomplete="current-password">
+    <button class="btn" style="width:100%" onclick="connecter()">Se connecter</button>
+    <p style="text-align:center"><a href="#" onclick="vue('fg');return false">Mot de passe oublié ?</a></p>
+  </div>
+  <div id="rg" class="hide">
+    <input id="rn" placeholder="Nom et prénom" autocomplete="name">
+    <input id="re" type="email" placeholder="Email (pour récupérer votre compte)" autocomplete="email">
+    <input id="rp" type="password" placeholder="Mot de passe (4 caractères minimum)" autocomplete="new-password">
+    <label>Zone sanitaire<select id="rz"></select></label>
+    <p></p><button class="btn" style="width:100%" onclick="inscrire()">Créer mon compte et entrer</button>
+  </div>
+  <div id="fg" class="hide">
+    <p>Saisissez l’email de votre compte : un code de réinitialisation vous sera envoyé.</p>
+    <input id="fe" type="email" placeholder="Email">
+    <button class="btn" style="width:100%" onclick="oubli()">Envoyer le code</button>
+    <div id="fstep2" class="hide">
+      <input id="fc" placeholder="Code reçu par email" inputmode="numeric">
+      <input id="fp" type="password" placeholder="Nouveau mot de passe" autocomplete="new-password">
+      <button class="btn" style="width:100%" onclick="reinit()">Changer le mot de passe</button>
+    </div>
+    <p style="text-align:center"><a href="#" onclick="vue('lg');return false">Retour à la connexion</a></p>
+  </div>
+  <p style="text-align:center"><button class="btn alt inst hide" onclick="installer()">Installer l’application</button></p>
 </div>
 
 <div id="app" class="hide">
+<aside id="tabs">
+  <div class="brand"><img src="logo.png" alt=""><span>Références<br>HZ DAA</span></div>
+  <button class="it on" data-t="saisie" title="Saisie du mois"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Saisie du mois</span></button>
+  <button class="it" data-t="bord" title="Tableau de bord"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15v3M12 9v9M17 12v6"/></svg><span>Tableau de bord</span></button>
+  <button class="it" data-t="rapport" title="Rapport du mois"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h8"/></svg><span>Rapport du mois</span></button>
+  <button class="it adm" data-t="admin" title="Formations sanitaires"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M12 9v6M9 12h6"/></svg><span>Formations sanitaires</span></button>
+  <button class="it adm" data-t="users" title="Utilisateurs"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span>Utilisateurs</span></button>
+  <div class="sp"></div>
+  <button class="it inst hide" onclick="installer()" title="Installer l’application"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Installer l’application</span></button>
+</aside>
+<div id="cont">
 <header>
   <div><h1>Point des références reçues — Pédiatrie / Néonatologie</h1><small>Hôpital de Zone Djidja-Abomey-Agbangnizoun</small></div>
   <div><span id="who"></span> <button class="btn alt" onclick="sortir()">Quitter</button></div>
 </header>
-<nav id="tabs">
-  <button data-t="saisie" class="on">Saisie du mois</button>
-  <button data-t="bord">Tableau de bord</button>
-  <button data-t="rapport">Rapport du mois</button>
-  <button data-t="admin" class="adm">Administration</button>
-</nav>
 <main>
   <section id="saisie">
     <div class="bar">
       <label>Mois<input type="month" id="mois"></label>
-      <label>Zone sanitaire de provenance<select id="zone"></select></label>
-      <button class="btn" onclick="actualiser().then(grille)">Afficher</button>
-      <button class="btn" id="bsave" onclick="enregistrer()">Enregistrer</button>
+      <label>Zone sanitaire<select id="zone"></select></label>
+      <label class="fm">Commune<select id="fcom"></select></label>
+      <label class="fm">Centre de santé<select id="ffos"></select></label>
+      <button class="btn alt" id="bmode" onclick="mode()">Passer à la vue tableau</button>
+      <button class="btn alt tb hide" onclick="actualiser().then(grille)">Afficher</button>
+      <button class="btn tb hide" id="bsave" onclick="enregistrer()">Enregistrer</button>
     </div>
-    <p class="vide" style="padding:0 0 8px">Total = avec fiche + sans fiche. Une cellule jaune signale une incohérence (moyens de transport ≠ total, ou décès &gt; total).</p>
-    <div id="grille" class="scroll"></div>
+    <div id="fmv">
+      <p id="fstat" class="vide" style="padding:0 0 8px"></p>
+      <div id="fform"></div>
+      <div id="fnext"></div>
+    </div>
+    <div id="tbv" class="hide">
+      <p class="vide" style="padding:0 0 8px">Vue tableau pour saisir plusieurs centres d’un coup. Total = avec fiche + sans fiche. Une cellule jaune signale une incohérence.</p>
+      <div id="grille" class="scroll"></div>
+    </div>
   </section>
 
   <section id="bord" class="hide">
@@ -113,6 +185,7 @@ h2{font-size:16px;margin:0 0 8px}
           <label>Importer le canevas (Excel ou CSV)<input type="file" id="afile" accept=".xlsx,.xls,.csv"></label>
           <button class="btn alt" onclick="modele()">Télécharger le modèle Excel</button>
           <button class="btn alt" onclick="addLigne()">Ajouter une ligne</button>
+          <button class="btn alt" onclick="copierLien()">Copier le lien de la zone</button>
           <button class="btn" onclick="saveFosa()">Enregistrer la liste</button>
         </div>
         <label>Ou collez des lignes depuis Excel (Zone, Commune, Centre de santé, Type ; la zone est facultative)<textarea id="apaste" rows="3"></textarea></label>
@@ -121,21 +194,28 @@ h2{font-size:16px;margin:0 0 8px}
         <p class="vide" style="padding:0 0 8px">Les centres importés ou modifiés sont enregistrés automatiquement et apparaissent aussitôt dans la saisie, le rapport et le tableau de bord. Une ligne sans commune n’est pas enregistrée.</p>
         <div class="scroll"><table id="atab"></table></div>
       </div>
-      <div class="card">
-        <h2>Utilisateurs</h2>
-        <div id="ulist"></div>
-        <div class="bar" style="margin-top:10px">
-          <label>Nom<input id="un"></label>
-          <label>Code<input id="uc"></label>
-          <label>Rôle<select id="ur"><option value="saisie">Saisie</option><option value="admin">Administrateur</option></select></label>
-          <label>Zone<select id="uz"></select></label>
-          <button class="btn" onclick="saveUser()">Ajouter / modifier</button>
-        </div>
+    </div>
+  </section>
+
+  <section id="users" class="hide">
+    <div class="card">
+      <h2>Comptes utilisateurs</h2>
+      <p class="vide" style="padding:0 0 8px">Toute personne qui crée un compte depuis le lien obtient un accès « Saisie » actif. Vous pouvez modifier son rôle ou sa zone, voir son mot de passe et désactiver le compte.</p>
+      <div class="scroll"><div id="ulist"></div></div>
+      <h2 style="margin-top:14px" id="uh">Ajouter un compte</h2>
+      <div class="bar">
+        <label>Nom<input id="un"></label>
+        <label>Email<input id="ue"></label>
+        <label>Mot de passe<input id="up"></label>
+        <label>Rôle<select id="ur"><option value="saisie">Saisie</option><option value="admin">Administrateur</option></select></label>
+        <label>Zone<select id="uz"></select></label>
+        <button class="btn" onclick="saveUser()">Enregistrer</button>
+        <button class="btn alt" onclick="resetForm()">Annuler</button>
       </div>
     </div>
   </section>
 </main>
-</div>
+</div></div>
 <div id="msg"></div>
 
 <script src="config.js"></script>
@@ -150,20 +230,45 @@ const GR=[['Références',['avec_fiche','sans_fiche','ambulance','moto','autre']
 const N=GR.flatMap(g=>g[1]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let CODE=localStorage.getItem('hzdaa_code')||'',USER=null,DATA={fosa:[],saisies:[]},CH=null;
+const P=new URLSearchParams(location.search);
+const LINK=P.has('z')||P.has('f');
+let AUTH=JSON.parse(localStorage.getItem('hzdaa_auth')||'null'),USER=null,DATA={fosa:[],saisies:[]},CH=null,DIP=null;
 
 function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',3500)}
 async function api(action,p={}){
-  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action,code:CODE,...p})});return await r.json()}
+  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action,...(AUTH||{}),...p})});return await r.json()}
   catch(e){return {ok:false,error:'Connexion impossible. Vérifiez le réseau.'}}
 }
-async function connexion(){
-  CODE=$('code').value.trim()||CODE;
+async function connexion(creds){
+  if(creds)AUTH=creds;
   const r=await api('data');
-  if(!r.ok){msg(r.error);return}
-  localStorage.setItem('hzdaa_code',CODE);USER=r.user;DATA=r;demarrer();
+  if(!r.ok){AUTH=null;localStorage.removeItem('hzdaa_auth');msg(r.error);return}
+  localStorage.setItem('hzdaa_auth',JSON.stringify(AUTH));USER=r.user;DATA=r;demarrer();
 }
-function sortir(){localStorage.removeItem('hzdaa_code');location.reload()}
+function connecter(){connexion({id:$('lid').value.trim(),pw:$('lpw').value})}
+function sortir(){localStorage.removeItem('hzdaa_auth');location.reload()}
+function vue(n){
+  ['lg','rg','fg'].forEach(x=>$(x).classList.toggle('hide',x!==n));
+  $('tbl').classList.toggle('on',n==='lg');$('tbr').classList.toggle('on',n==='rg');
+}
+async function inscrire(){
+  const d={nom:$('rn').value.trim(),email:$('re').value.trim(),pw:$('rp').value,zone:$('rz').value};
+  if(!d.nom||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)||d.pw.length<4)return msg('Nom, email valide et mot de passe (4 caractères min.) obligatoires');
+  const r=await api('register',d);if(!r.ok)return msg(r.error);
+  connexion({id:d.email,pw:d.pw});
+}
+async function oubli(){
+  const em=$('fe').value.trim();if(!em)return msg('Saisissez votre email');
+  await api('forgot',{email:em});msg('Si ce compte existe, un code a été envoyé par email');$('fstep2').classList.remove('hide');
+}
+async function reinit(){
+  const r=await api('reset',{email:$('fe').value.trim(),code:$('fc').value.trim(),pw:$('fp').value});
+  if(!r.ok)return msg(r.error);
+  msg('Mot de passe modifié. Connectez-vous.');$('lid').value=$('fe').value.trim();vue('lg');
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DIP=e;document.querySelectorAll('.inst').forEach(b=>b.classList.remove('hide'))});
+async function installer(){if(!DIP)return;DIP.prompt();await DIP.userChoice;DIP=null;document.querySelectorAll('.inst').forEach(b=>b.classList.add('hide'))}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 function demarrer(){
   $('login').classList.add('hide');$('app').classList.remove('hide');
   $('who').textContent=USER.nom+' · '+(USER.role==='admin'?'Administrateur':'Saisie '+USER.zone)+'  ';
@@ -173,19 +278,28 @@ function demarrer(){
   $('bzone').innerHTML='<option value="">Toutes</option>'+Z.map(z=>`<option>${z}</option>`).join('');
   $('azone').innerHTML=$('uz').innerHTML=Z.map(z=>`<option>${z}</option>`).join('');
   $('uz').innerHTML+='<option>TOUTES</option>';
-  $('mois').value=new Date().toISOString().slice(0,7);
-  majMois();grille();
+  $('mois').value=P.get('m')||new Date().toISOString().slice(0,7);
+  majMois();
+  if(P.get('z')&&zs.includes(P.get('z')))$('zone').value=P.get('z');
+  if(LINK){$('tabs').classList.add('hide');$('bmode').classList.add('hide')}
+  majSel(P.get('c'),P.get('f'));
+  $('zone').onchange=()=>{majSel();VUE==='form'?formulaire():grille()};
+  $('fcom').onchange=()=>{majFos();formulaire()};
+  $('ffos').onchange=formulaire;
+  $('mois').onchange=()=>VUE==='form'?formulaire():grille();
+  VUE='form';majVue();
 }
 let NEEDGRID=false;
 async function actualiser(){const r=await api('data');if(r.ok)DATA=r}
 document.getElementById('tabs').onclick=async e=>{
-  const t=e.target.dataset.t;if(!t)return;
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b===e.target));
-  ['saisie','bord','rapport','admin'].forEach(s=>$(s).classList.toggle('hide',s!==t));
-  if(t==='saisie'&&NEEDGRID){NEEDGRID=false;grille()}
+  const b=e.target.closest('button[data-t]');if(!b)return;const t=b.dataset.t;
+  document.querySelectorAll('#tabs button[data-t]').forEach(x=>x.classList.toggle('on',x===b));
+  ['saisie','bord','rapport','admin','users'].forEach(s=>$(s).classList.toggle('hide',s!==t));
+  if(t==='saisie'){await actualiser();NEEDGRID=false;majSel($('fcom').value,$('ffos').value);majVue()}
   if(t==='bord'){await actualiser();majMois();dash()}
   if(t==='rapport'){await actualiser();majMois();rapport()}
-  if(t==='admin'){await actualiser();fosaAdmin();users()}
+  if(t==='admin'){await actualiser();fosaAdmin()}
+  if(t==='users')users();
 };
 function mois(){const s=[...new Set(DATA.saisies.map(r=>r.mois))].sort().reverse();const c=$('mois').value;if(c&&!s.includes(c))s.unshift(c);return s}
 function majMois(){
@@ -210,7 +324,80 @@ function ligneRO(nom,r,cls){
 }
 function somme(list){const s={};N.forEach(c=>s[c]=list.reduce((a,r)=>a+num(r[c]),0));s.tot=s.avec_fiche+s.sans_fiche;s.taux=s.tot?(s.decedes/s.tot*100).toFixed(1)+' %':'';return s}
 
-/* ---------- Saisie ---------- */
+/* ---------- Saisie : formulaire ---------- */
+let VUE='form',NEXT=[];
+function mode(){VUE=VUE==='form'?'tab':'form';majVue()}
+function majVue(){
+  const f=VUE==='form';
+  document.querySelectorAll('.fm').forEach(e=>e.classList.toggle('hide',!f));
+  document.querySelectorAll('.tb').forEach(e=>e.classList.toggle('hide',f));
+  $('fmv').classList.toggle('hide',!f);$('tbv').classList.toggle('hide',f);
+  $('bmode').textContent=f?'Passer à la vue tableau':'Retour au formulaire';
+  f?formulaire():grille();
+}
+function majSel(kc,kf){
+  const cs=[...new Set(fosas($('zone').value).map(f=>f.commune))];
+  $('fcom').innerHTML=cs.map(c=>`<option value="${esc(c)}">${esc(c||'Sans commune')}</option>`).join('');
+  if(kc&&cs.includes(kc))$('fcom').value=kc;
+  majFos(kf);
+}
+function majFos(kf){
+  const ls=fosas($('zone').value).filter(f=>f.commune===$('fcom').value);
+  $('ffos').innerHTML=ls.map(f=>`<option value="${esc(f.fosa)}">${esc(f.fosa)} (${f.type})</option>`).join('');
+  if(kf&&ls.some(f=>f.fosa===kf))$('ffos').value=kf;
+}
+function lireF(){const o={};document.querySelectorAll('#ff [data-c]').forEach(i=>o[i.dataset.c]=i.value);return o}
+function formulaire(){
+  const m=$('mois').value,z=$('zone').value,f=$('ffos').value;
+  if(!f){$('fform').innerHTML='<p class="vide">Aucune formation sanitaire pour cette zone. L’administrateur doit d’abord les enregistrer.</p>';$('fstat').textContent='';$('fnext').innerHTML='';return}
+  const s=DATA.saisies.find(r=>r.mois===m&&r.zone===z&&r.fosa===f)||{};
+  const inp=c=>`<label>${L[c]}<input type="number" inputmode="numeric" min="0" data-c="${c}" value="${s[c]??''}"></label>`;
+  $('fstat').innerHTML=s.maj?`Déjà saisi le ${new Date(s.maj).toLocaleString('fr-FR')} par ${esc(s.saisi_par)} : vous pouvez corriger.`:'Pas encore saisi pour ce mois.';
+  $('fform').innerHTML=`<div id="ff">
+    <fieldset><legend>Références reçues</legend><div class="fg">${inp('avec_fiche')}${inp('sans_fiche')}
+      <div class="w"><small>Moyen de transport utilisé</small></div>${inp('ambulance')}${inp('moto')}${inp('autre')}
+      <div class="tot">Total des références : <b id="ftot">0</b></div></div></fieldset>
+    <fieldset><legend>Qualité des références</legend><div class="fg">${['alerte','diag_correct','justifiee','adequate','opportune'].map(inp).join('')}</div></fieldset>
+    <fieldset><legend>Évolution du cas</legend><div class="fg">${['gueris','evacue','scam','evade','decedes'].map(inp).join('')}
+      <div class="tot">Taux de décès : <b id="ftaux">–</b></div>
+      <label class="w">Cause(s) de décès<textarea rows="2" data-c="cause_deces">${esc(s.cause_deces)}</textarea></label>
+      <label class="w">Délai entre l’admission et le décès<input data-c="delai_deces" value="${esc(s.delai_deces)}"></label></div></fieldset>
+    <p id="fwarn" class="alerte"></p>
+    <button class="btn" id="fsend" onclick="envoyer()">Enregistrer ce centre</button></div>`;
+  $('ff').oninput=fcalc;fcalc();suite(m,z);
+}
+function fcalc(){
+  const o=lireF(),t=tot(o),t3=num(o.ambulance)+num(o.moto)+num(o.autre),w=[];
+  $('ftot').textContent=t;$('ftaux').textContent=taux(o)||'–';
+  if(t3&&t3!==t)w.push('Ambulance + moto + autre moyen ('+t3+') ≠ total des références ('+t+').');
+  ['alerte','diag_correct','justifiee','adequate','opportune','decedes'].forEach(c=>{if(num(o[c])>t)w.push(L[c]+' dépasse le total des références.')});
+  const ev=['gueris','evacue','scam','evade','decedes'].reduce((a,c)=>a+num(o[c]),0);
+  if(ev>t)w.push('Évolution du cas ('+ev+') dépasse le total des références.');
+  $('fwarn').innerHTML=w.join('<br>');
+}
+async function envoyer(){
+  const o=lireF(),m=$('mois').value,z=$('zone').value,f=$('ffos').value;
+  if(Object.values(o).every(v=>v===''))return msg('Remplissez au moins un champ');
+  if(!tot(o)&&!confirm('Le total des références est 0. Enregistrer quand même ?'))return;
+  $('fsend').disabled=true;
+  const r=await api('save',{rows:[{mois:m,zone:z,fosa:f,...o}]});
+  if(!r.ok){$('fsend').disabled=false;return msg(r.error)}
+  DATA.saisies=r.saisies;majMois();msg('Enregistré : '+f+' ('+m+')');formulaire();
+}
+function suite(m,z){
+  const fait=new Set(DATA.saisies.filter(r=>r.mois===m&&r.zone===z).map(r=>r.fosa));
+  NEXT=fosas(z).filter(x=>!fait.has(x.fosa));
+  $('fnext').innerHTML=NEXT.length?'<h2>Centres restant à saisir ce mois ('+NEXT.length+')</h2>'+NEXT.map((x,i)=>`<button class="chip" onclick="aller(${i})">${esc(x.fosa)}</button>`).join(''):'<p class="vide">Tous les centres de cette zone ont été saisis pour ce mois. ✔</p>';
+}
+function aller(i){const x=NEXT[i];$('fcom').value=x.commune;majFos(x.fosa);formulaire();scrollTo(0,0)}
+function copierLien(i){
+  const p=new URLSearchParams(),z=i==null?$('azone').value:ADM[i].zone;p.set('z',z);
+  if(i!=null){p.set('c',ADM[i].commune);p.set('f',ADM[i].fosa)}
+  const u=location.origin+location.pathname+'?'+p.toString();
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>msg('Lien copié'),()=>prompt('Copiez ce lien :',u));
+}
+
+/* ---------- Saisie : vue tableau ---------- */
 function grille(){
   const m=$('mois').value,z=$('zone').value;if(!m)return msg('Choisissez un mois');
   const fl=fosas(z);
@@ -319,7 +506,7 @@ function dessinerAdm(){
   const z=$('azone').value;
   const ls=ADM.map((f,i)=>({f,i})).filter(x=>x.f.zone===z).sort((a,b)=>(a.f.commune+a.f.fosa).localeCompare(b.f.commune+b.f.fosa));
   $('dcom').innerHTML=[...new Set(ADM.map(f=>f.commune).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
-  $('atab').innerHTML='<thead><tr><th>Commune</th><th>Centre de santé</th><th>Type</th><th></th></tr></thead><tbody>'+(ls.length?ls.map(({f,i})=>`<tr><td><input list="dcom" class="txt" data-i="${i}" data-k="commune" value="${esc(f.commune)}"></td><td><input class="txt" style="width:280px" data-i="${i}" data-k="fosa" value="${esc(f.fosa)}"></td><td><select data-i="${i}" data-k="type"><option${f.type==='Public'?' selected':''}>Public</option><option${f.type==='Privé'?' selected':''}>Privé</option></select></td><td><button class="btn red" onclick="supLigne(${i})">Retirer</button></td></tr>`).join(''):'<tr><td colspan="4" class="vide">Aucune formation sanitaire pour cette zone. Importez le canevas ou ajoutez une ligne.</td></tr>')+'</tbody>';
+  $('atab').innerHTML='<thead><tr><th>Commune</th><th>Centre de santé</th><th>Type</th><th></th></tr></thead><tbody>'+(ls.length?ls.map(({f,i})=>`<tr><td><input list="dcom" class="txt" data-i="${i}" data-k="commune" value="${esc(f.commune)}"></td><td><input class="txt" style="width:280px" data-i="${i}" data-k="fosa" value="${esc(f.fosa)}"></td><td><select data-i="${i}" data-k="type"><option${f.type==='Public'?' selected':''}>Public</option><option${f.type==='Privé'?' selected':''}>Privé</option></select></td><td><button class="btn alt" onclick="copierLien(${i})">Copier le lien de saisie</button> <button class="btn red" onclick="supLigne(${i})">Retirer</button></td></tr>`).join(''):'<tr><td colspan="4" class="vide">Aucune formation sanitaire pour cette zone. Importez le canevas ou ajoutez une ligne.</td></tr>')+'</tbody>';
   $('atab').oninput=e=>{const d=e.target.dataset;if(d.k)ADM[d.i][d.k]=e.target.value};
   $('atab').onchange=e=>{const d=e.target.dataset;if(d.k){ADM[d.i][d.k]=e.target.value;saveFosa(true)}};
 }
@@ -358,21 +545,34 @@ async function sauver(auto,txt){
   DATA.fosa=r.fosa;NEEDGRID=true;if(!auto)fosaAdmin();
   msg(txt||(auto?'Enregistré : ':'Liste enregistrée : ')+list.length+' formations sanitaires');
 }
+let UL=[],UORIG='';
+const inactif=u=>String(u.actif).toLowerCase()==='non';
+const ukey=u=>String(u.email||u.nom).trim().toLowerCase();
 function dessinerUsers(us){
-  $('ulist').innerHTML='<table><thead><tr><th>Nom</th><th>Code</th><th>Rôle</th><th>Zone</th><th></th></tr></thead><tbody>'+us.map(u=>`<tr><td>${esc(u.nom)}</td><td>${esc(u.code)}</td><td>${esc(u.role)}</td><td>${esc(u.zone)}</td><td><button class="btn red" onclick="delUser('${esc(u.nom).replace(/'/g,'’')}')">Supprimer</button></td></tr>`).join('')+'</tbody></table>';
+  UL=us;
+  $('ulist').innerHTML='<table><thead><tr><th>Nom</th><th>Email</th><th>Mot de passe</th><th>Rôle</th><th>Zone</th><th>Statut</th><th></th></tr></thead><tbody>'+us.map((u,i)=>`<tr${inactif(u)?' style="opacity:.55"':''}><td style="text-align:left">${esc(u.nom)}</td><td style="text-align:left">${esc(u.email)}</td><td><code>${esc(u.motdepasse)}</code></td><td>${esc(u.role)}</td><td>${esc(u.zone)}</td><td>${inactif(u)?'Désactivé':'Actif'}</td><td style="white-space:nowrap"><button class="btn alt" onclick="editUser(${i})">Modifier</button> <button class="btn alt" onclick="toggleUser(${i})">${inactif(u)?'Réactiver':'Désactiver'}</button> <button class="btn red" onclick="delUser(${i})">Supprimer</button></td></tr>`).join('')+'</tbody></table>';
 }
-async function users(){const r=await api('users');if(r.ok)dessinerUsers(r.users)}
+async function users(){const r=await api('users');if(r.ok)dessinerUsers(r.users);else msg(r.error)}
+function editUser(i){const u=UL[i];UORIG=ukey(u);$('un').value=u.nom;$('ue').value=u.email;$('up').value=u.motdepasse;$('ur').value=u.role;$('uz').value=u.zone;$('uh').textContent='Modifier le compte';$('un').focus()}
+function resetForm(){UORIG='';['un','ue','up'].forEach(x=>$(x).value='');$('uh').textContent='Ajouter un compte'}
 async function saveUser(){
-  const u={nom:$('un').value.trim(),code:$('uc').value.trim(),role:$('ur').value,zone:$('uz').value};
-  if(!u.nom||!u.code)return msg('Nom et code obligatoires');
-  const r=await api('saveUser',{u});if(!r.ok)return msg(r.error);dessinerUsers(r.users);$('un').value=$('uc').value='';msg('Utilisateur enregistré');
+  const u={nom:$('un').value.trim(),email:$('ue').value.trim(),pw:$('up').value,role:$('ur').value,zone:$('uz').value};
+  if(!u.nom||u.pw.length<4)return msg('Nom et mot de passe (4 caractères min.) obligatoires');
+  const old=UL.find(x=>ukey(x)===UORIG);u.actif=old?old.actif:'oui';
+  const r=await api('saveUser',{u,orig:UORIG});if(!r.ok)return msg(r.error);
+  dessinerUsers(r.users);resetForm();msg('Compte enregistré');
 }
-async function delUser(nom){
-  if(!confirm('Supprimer '+nom+' ?'))return;
-  const r=await api('delUser',{nom});if(r.ok)dessinerUsers(r.users);else msg(r.error);
+async function toggleUser(i){
+  const u=UL[i],off=inactif(u),r=await api('setActif',{key:ukey(u),actif:off?'oui':'non'});
+  if(!r.ok)return msg(r.error);dessinerUsers(r.users);msg(off?'Compte réactivé':'Compte désactivé');
 }
-$('code').addEventListener('keydown',e=>{if(e.key==='Enter')connexion()});
-if(CODE)connexion();
+async function delUser(i){
+  const u=UL[i];if(!confirm('Supprimer le compte de '+u.nom+' ?'))return;
+  const r=await api('delUser',{key:ukey(u)});if(!r.ok)return msg(r.error);dessinerUsers(r.users);
+}
+$('lpw').addEventListener('keydown',e=>{if(e.key==='Enter')connecter()});
+$('rz').innerHTML=Z.map(z=>`<option>${z}</option>`).join('');
+if(AUTH)connexion();
 </script>
 </body>
 </html>
