@@ -169,7 +169,9 @@ h2{font-size:16px;margin:0 0 8px}
   <section id="rapport" class="hide">
     <div class="bar">
       <label>Mois<select id="rmois"></select></label>
-      <button class="btn" onclick="window.print()">Imprimer / PDF</button>
+      <button class="btn" onclick="exportWord()">Télécharger en Word</button>
+      <button class="btn" onclick="exportPpt()">Télécharger en PowerPoint</button>
+      <button class="btn alt" onclick="window.print()">Imprimer / PDF</button>
       <button class="btn alt" onclick="csv()">Exporter toutes les données (CSV)</button>
     </div>
     <h2 id="rtitre"></h2>
@@ -221,6 +223,8 @@ h2{font-size:16px;margin:0 0 8px}
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <script>
 const Z=['DAA','ZOBOZA'];
 // Cibles indicatives (en %) : à ajuster selon vos normes. Un indicateur hors cible passe en rouge.
@@ -574,5 +578,6 @@ $('lpw').addEventListener('keydown',e=>{if(e.key==='Enter')connecter()});
 $('rz').innerHTML=Z.map(z=>`<option>${z}</option>`).join('');
 if(AUTH)connexion();
 </script>
+<script src="export.js"></script>
 </body>
 </html>

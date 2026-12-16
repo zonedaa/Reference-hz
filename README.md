@@ -3,7 +3,7 @@
 Application web installable (PWA) : GitHub Pages + Google Apps Script + Google Sheet.
 
 ## Contenu du dossier (à déposer à la racine du dépôt GitHub)
-- `index.html`, `config.js`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, `logo.png`, dossier `icons/` : l'application.
+- `index.html`, `export.js`, `config.js`, `manifest.webmanifest`, `sw.js`, `favicon.ico`, `logo.png`, dossier `icons/` : l'application.
 - `Code.gs` : à coller dans Apps Script (il ne va pas sur GitHub).
 
 ## Mise en route
@@ -31,3 +31,9 @@ Application web installable (PWA) : GitHub Pages + Google Apps Script + Google S
 ## Calculs et cibles
 - Total = avec fiche + sans fiche ; taux de décès = décédés ÷ total.
 - Cibles du tableau de bord (≥ 80 % pour avec fiche, diagnostic correct, justifiées, adéquates, opportunes ; taux de décès ≤ 5 %) : constante `SEUILS` en haut du script de `index.html`.
+
+## Rapport du mois en Word et PowerPoint
+Dans **Rapport du mois**, choisissez le mois puis cliquez sur « Télécharger en Word » ou « Télécharger en PowerPoint » : les fichiers sont générés dans le navigateur, sans passer par le serveur, et restent modifiables.
+- **Word** (page 1 en portrait, tableau en paysage) : bandeau avec logo, faits marquants rédigés automatiquement, 10 indicateurs clés avec cibles et évolution, points d'attention, répartition par commune et par type, complétude de la saisie, puis le tableau détaillé du canevas (sous-totaux par commune et par zone, total général).
+- **PowerPoint** (8 diapositives) : couverture, faits marquants, indicateurs clés, évolution mensuelle, qualité des références, évolution des cas, communes et type de centre, complétude.
+- Les bibliothèques (docx et PptxGenJS) sont chargées depuis internet : une connexion est nécessaire la première fois.
