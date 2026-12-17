@@ -75,18 +75,15 @@ tr.gen td,tr.gen th{background:var(--teal);color:#fff;font-weight:700}
 .card{background:#fff;border:1px solid var(--line);padding:12px}
 h2{font-size:16px;margin:0 0 8px}
 .vide{color:#5b6b70;padding:16px}
-#atab td{padding:0}
-#atab td.n{width:36px;padding:0 6px;background:var(--sand);color:#5b6b70}
-#atab td.act{padding:2px 6px;white-space:nowrap;text-align:left}
-#atab input,#atab select{width:100%;border:0;border-radius:0;background:transparent;text-align:left;padding:7px 8px}
-#atab input[data-k=zone]{min-width:70px}
-#atab input[data-k=commune]{min-width:130px}
-#atab input[data-k=fosa]{min-width:200px}
-#atab input:focus,#atab select:focus{outline:2px solid var(--teal);outline-offset:-2px;background:#fff}
-#atab td.err{background:var(--warn)}
-#atab .btn{padding:4px 10px}
-#aetat{margin:0;padding:8px 0;color:#5b6b70}
-#aetat.att{color:var(--red);font-weight:600}
+#ntab td{padding:0}
+#ntab td.n{width:36px;padding:0 6px;background:var(--sand);color:#5b6b70}
+#ntab td.act{padding:2px 6px}
+#ntab input,#ntab select{width:100%;border:0;border-radius:0;background:transparent;text-align:left;padding:7px 8px}
+#ntab input[data-k=zone]{min-width:80px}
+#ntab input[data-k=commune]{min-width:140px}
+#ntab input[data-k=fosa]{min-width:240px}
+#ntab input:focus,#ntab select:focus{outline:2px solid var(--teal);outline-offset:-2px;background:#fff}
+#ntab td.err{background:var(--warn)}
 #login{max-width:340px;margin:12vh auto;padding:20px;background:#fff;border:1px solid var(--line)}
 #login input{width:100%;margin:10px 0}
 #msg{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:4px;display:none;z-index:9}
@@ -192,23 +189,31 @@ h2{font-size:16px;margin:0 0 8px}
 
   <section id="admin" class="hide">
     <div class="grid2">
-      <div class="card" style="grid-column:1/-1">
+      <div class="card" id="aliste" style="grid-column:1/-1">
         <h2>Formations sanitaires : zone, commune, centre de santé, type</h2>
         <div class="bar">
           <label>Zone sanitaire<select id="azone"></select></label>
-          <label>Importer le canevas (Excel ou CSV)<input type="file" id="afile" accept=".xlsx,.xls,.csv"></label>
-          <button class="btn alt" onclick="modele()">Télécharger le modèle Excel</button>
+          <button class="btn" onclick="ouvrirAjout()">Ajouter des formations sanitaires</button>
           <button class="btn alt" onclick="copierLien()">Copier le lien de la zone</button>
         </div>
-        <p class="vide" style="padding:0 0 8px">Copiez vos cellules dans Excel, cliquez sur la première case vide puis collez (Ctrl+V). Colonnes du canevas : Zone sanitaire, Commune, Centre de santé, Type ; la zone est facultative. Cliquez sur « Enregistrer » pour que la saisie, le rapport et le tableau de bord en tiennent compte.</p>
-        <div class="bar" style="margin-bottom:4px">
-          <button class="btn" id="asave" onclick="saveFosa()">Enregistrer</button>
-          <button class="btn alt" onclick="addLigne()">Ajouter 10 lignes</button>
-          <button class="btn alt" onclick="annulerFosa()">Annuler les modifications</button>
-          <p id="aetat" role="status"></p>
-        </div>
-        <datalist id="dcom"></datalist><datalist id="dzone"></datalist>
+        <datalist id="dcom"></datalist>
+        <p class="vide" style="padding:0 0 8px">Les modifications faites dans cette liste sont enregistrées automatiquement et apparaissent aussitôt dans la saisie, le rapport et le tableau de bord. Une ligne sans commune n’est pas enregistrée.</p>
         <div class="scroll"><table id="atab"></table></div>
+      </div>
+      <div class="card hide" id="aajout" style="grid-column:1/-1">
+        <h2>Ajouter des formations sanitaires</h2>
+        <p class="vide" style="padding:0 0 8px">Copiez vos cellules dans Excel, cliquez sur la première case vide puis collez (Ctrl+V). Colonnes du canevas : Zone sanitaire, Commune, Centre de santé, Type. Cliquez sur « Enregistrer » pour les ajouter à la liste.</p>
+        <div class="bar">
+          <label>Ou importer le canevas (Excel ou CSV)<input type="file" id="afile" accept=".xlsx,.xls,.csv"></label>
+          <button class="btn alt" onclick="modele()">Télécharger le modèle Excel</button>
+        </div>
+        <div class="bar" style="margin-bottom:6px">
+          <button class="btn" id="nsave" onclick="enregistrerAjout()">Enregistrer</button>
+          <button class="btn alt" onclick="addLignes()">Ajouter 10 lignes</button>
+          <button class="btn alt" onclick="fermerAjout()">Retour à la liste</button>
+        </div>
+        <datalist id="dzone"></datalist>
+        <div class="scroll"><table id="ntab"></table></div>
       </div>
     </div>
   </section>
@@ -316,7 +321,7 @@ document.getElementById('tabs').onclick=async e=>{
   if(t==='saisie'){await actualiser();NEEDGRID=false;majSel($('fcom').value,$('ffos').value);majVue()}
   if(t==='bord'){await actualiser();majMois();dash()}
   if(t==='rapport'){await actualiser();majMois();rapport()}
-  if(t==='admin'&&!modifie()){await actualiser();fosaAdmin()}
+  if(t==='admin'){await actualiser();fosaAdmin()}
   if(t==='users')users();
 };
 function mois(){const s=[...new Set(DATA.saisies.map(r=>r.mois))].sort().reverse();const c=$('mois').value;if(c&&!s.includes(c))s.unshift(c);return s}
@@ -518,69 +523,64 @@ function csv(){
 const typ=t=>/priv/i.test(t||'')?'Privé':'Public';
 const fosas=z=>DATA.fosa.filter(f=>f.zone===z).map(f=>({commune:f.commune||'',fosa:f.fosa,type:typ(f.type)})).sort((a,b)=>a.commune.localeCompare(b.commune)||a.fosa.localeCompare(b.fosa));
 const meta=(z,f)=>fosas(z).find(x=>x.fosa===f)||{commune:'Autres',type:''};
-let ADM=[],ASUP=0,ZINC=0;
+let ADM=[];
+function fosaAdmin(){ADM=DATA.fosa.map(f=>({zone:f.zone,commune:f.commune||'',fosa:f.fosa,type:typ(f.type)}));$('azone').onchange=dessinerAdm;dessinerAdm()}
+function dessinerAdm(){
+  const z=$('azone').value;
+  const ls=ADM.map((f,i)=>({f,i})).filter(x=>x.f.zone===z).sort((a,b)=>(a.f.commune+a.f.fosa).localeCompare(b.f.commune+b.f.fosa));
+  $('dcom').innerHTML=[...new Set(ADM.map(f=>f.commune).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+  $('atab').innerHTML='<thead><tr><th>Commune</th><th>Centre de santé</th><th>Type</th><th></th></tr></thead><tbody>'+(ls.length?ls.map(({f,i})=>`<tr><td><input list="dcom" class="txt" data-i="${i}" data-k="commune" value="${esc(f.commune)}"></td><td><input class="txt" style="width:280px" data-i="${i}" data-k="fosa" value="${esc(f.fosa)}"></td><td><select data-i="${i}" data-k="type"><option${f.type==='Public'?' selected':''}>Public</option><option${f.type==='Privé'?' selected':''}>Privé</option></select></td><td><button class="btn alt" onclick="copierLien(${i})">Copier le lien de saisie</button> <button class="btn red" onclick="supLigne(${i})">Retirer</button></td></tr>`).join(''):'<tr><td colspan="4" class="vide">Aucune formation sanitaire pour cette zone. Cliquez sur « Ajouter des formations sanitaires ».</td></tr>')+'</tbody>';
+  $('atab').oninput=e=>{const d=e.target.dataset;if(d.k)ADM[d.i][d.k]=e.target.value};
+  $('atab').onchange=e=>{const d=e.target.dataset;if(d.k){ADM[d.i][d.k]=e.target.value;saveFosa(true)}};
+}
+function supLigne(i){ADM.splice(i,1);dessinerAdm();saveFosa(true,'Centre retiré')}
+
+/* ---------- Page d'ajout : tableau à coller, comme dans Excel ---------- */
+let NV=[],ZINC=0;
 const COLS_A=['zone','commune','fosa','type'];
 const net=v=>String(v??'').replace(/\s+/g,' ').trim();
 const vide=f=>!net(f.commune)&&!net(f.fosa);
-const sig=f=>[f.zone,net(f.commune),net(f.fosa),f.type].join('|');
-const change=f=>!vide(f)&&f.ref!==sig(f);
-const modifie=()=>ASUP>0||ADM.some(f=>change(f)||(f.ref&&vide(f)));
-const ligneVide=()=>({zone:$('azone').value,commune:'',fosa:'',type:'Public',ref:''});
+const ligneVide=()=>({zone:$('azone').value,commune:'',fosa:'',type:'Public'});
 const zoneDe=v=>Z.find(z=>z===net(v).toUpperCase());
-const cleF=(z,f)=>(zoneDe(z)||net(z))+'|'+net(f).toLowerCase();
-function fosaAdmin(){
-  ADM=DATA.fosa.map(f=>{const o={zone:f.zone,commune:f.commune||'',fosa:f.fosa,type:typ(f.type)};o.ref=sig(o);return o})
-    .sort((a,b)=>a.commune.localeCompare(b.commune)||a.fosa.localeCompare(b.fosa));
-  ASUP=0;$('azone').onchange=dessinerAdm;dessinerAdm();
+const cleF=f=>f.zone+'|'+net(f.fosa).toLowerCase();
+function completer(){while(NV.length<10||NV.slice(-3).some(f=>!vide(f)))NV.push(ligneVide())}
+function ouvrirAjout(){NV=[];$('aliste').classList.add('hide');$('aajout').classList.remove('hide');dessinerAjout();$('ntab').querySelector('[data-k=commune]').focus()}
+function fermerAjout(sansQuestion){
+  if(sansQuestion!==true&&NV.some(f=>!vide(f))&&!confirm('Les lignes non enregistrées seront perdues. Revenir à la liste ?'))return;
+  NV=[];$('aajout').classList.add('hide');$('aliste').classList.remove('hide');
 }
-const visibles=()=>ADM.map((f,i)=>({f,i})).filter(x=>x.f.zone===$('azone').value);
-function completer(){while(visibles().slice(-5).filter(x=>vide(x.f)).length<5)ADM.push(ligneVide())}
-function dessinerAdm(){
+function addLignes(){for(let k=0;k<10;k++)NV.push(ligneVide());dessinerAjout()}
+function retirerNv(i){NV.splice(i,1);dessinerAjout()}
+function dessinerAjout(){
   completer();
   $('dzone').innerHTML=Z.map(z=>`<option value="${z}">`).join('');
-  $('dcom').innerHTML=[...new Set(ADM.map(f=>f.commune).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
   const champ=(f,i,k,nom,liste)=>`<td><input ${liste?`list="${liste}"`:''} aria-label="${nom}" data-i="${i}" data-k="${k}" value="${esc(f[k])}" autocomplete="off"></td>`;
-  $('atab').innerHTML='<thead><tr><th></th><th>Zone sanitaire</th><th>Commune</th><th>Centre de santé</th><th>Type</th><th>Lien</th></tr></thead><tbody>'+visibles().map(({f,i},n)=>`<tr><td class="n">${n+1}</td>${champ(f,i,'zone','Zone sanitaire','dzone')}${champ(f,i,'commune','Commune','dcom')}${champ(f,i,'fosa','Centre de santé')}<td><select aria-label="Type" data-i="${i}" data-k="type"><option${f.type==='Public'?' selected':''}>Public</option><option${f.type==='Privé'?' selected':''}>Privé</option></select></td><td class="act"></td></tr>`).join('')+'</tbody>';
-  etat();
-}
-function etat(){
-  $('atab').querySelectorAll('tbody tr').forEach(tr=>{
-    const i=tr.querySelector('[data-i]').dataset.i,f=ADM[i];
-    tr.querySelector('.act').innerHTML=vide(f)&&!f.ref?'':(change(f)||vide(f)?'<small>Lien après enregistrement</small> ':`<button class="btn alt" onclick="copierLien(${i})">Copier le lien de saisie</button> `)+`<button class="btn red" onclick="supLigne(${i})">Retirer</button>`;
-  });
-  const n=ADM.filter(change).length,a=[];
-  if(n)a.push(n+' ligne(s) ajoutée(s) ou modifiée(s)');
-  if(ASUP)a.push(ASUP+' retirée(s)');
-  $('aetat').textContent=modifie()?(a.join(', ')||'Modifications')+' : à enregistrer':'Aucune modification en attente';
-  $('aetat').className=modifie()?'att':'';
+  $('ntab').innerHTML='<thead><tr><th></th><th>Zone sanitaire</th><th>Commune</th><th>Centre de santé</th><th>Type</th><th></th></tr></thead><tbody>'+NV.map((f,i)=>`<tr><td class="n">${i+1}</td>${champ(f,i,'zone','Zone sanitaire','dzone')}${champ(f,i,'commune','Commune','dcom')}${champ(f,i,'fosa','Centre de santé')}<td><select aria-label="Type" data-i="${i}" data-k="type"><option${f.type==='Public'?' selected':''}>Public</option><option${f.type==='Privé'?' selected':''}>Privé</option></select></td><td class="act">${vide(f)?'':`<button class="btn red" onclick="retirerNv(${i})">Retirer</button>`}</td></tr>`).join('')+'</tbody>';
 }
 function ecrire(f,k,v){
   if(k==='type')f.type=typ(v);
   else if(k==='zone'){if(net(v)&&!zoneDe(v))ZINC++;f.zone=zoneDe(v)||$('azone').value}
   else f[k]=v;
 }
-$('atab').oninput=e=>{const d=e.target.dataset;if(d.k&&d.k!=='zone'){ecrire(ADM[d.i],d.k,e.target.value);e.target.parentNode.classList.remove('err');etat()}};
-$('atab').onchange=e=>{
+$('ntab').oninput=e=>{const d=e.target.dataset;if(d.k&&d.k!=='zone'){ecrire(NV[d.i],d.k,e.target.value);e.target.parentNode.classList.remove('err')}};
+$('ntab').onchange=e=>{
   const d=e.target.dataset;if(d.k!=='zone')return;
-  const f=ADM[d.i],z=zoneDe(e.target.value);
-  if(!z){msg('Zone inconnue : utilisez '+Z.join(' ou '));e.target.value=f.zone;return}
-  e.target.value=z;if(z===f.zone)return;
-  f.zone=z;msg('Ligne déplacée vers la zone '+z);dessinerAdm();
+  const z=zoneDe(e.target.value);
+  if(z)NV[d.i].zone=z;else msg('Zone inconnue : utilisez '+Z.join(' ou '));
+  e.target.value=NV[d.i].zone;
 };
-/* Déplacement au clavier, comme dans un tableur */
-$('atab').onkeydown=e=>{
+$('ntab').onkeydown=e=>{
   const d=e.target.dataset;if(!d.k)return;
   const fleche=(e.key==='ArrowDown'||e.key==='ArrowUp')&&!e.target.getAttribute('list')&&!e.altKey;
   if(e.key!=='Enter'&&!fleche)return;
   e.preventDefault();
   const haut=e.key==='ArrowUp'||(e.key==='Enter'&&e.shiftKey);
-  const col=[...$('atab').querySelectorAll(`[data-k="${d.k}"]`)],c=col[col.indexOf(e.target)+(haut?-1:1)];
+  const col=[...$('ntab').querySelectorAll(`[data-k="${d.k}"]`)],c=col[col.indexOf(e.target)+(haut?-1:1)];
   if(c)c.focus();
 };
-/* Collage d'un bloc de cellules venant d'Excel */
 const titres=r=>r.map(x=>{x=net(x).toLowerCase();return /zone/.test(x)?'zone':/commune/.test(x)?'commune':/centre|fosa|formation/.test(x)?'fosa':/^type/.test(x)?'type':''});
 const estEntete=r=>{const h=titres(r);return h.includes('commune')&&h.includes('fosa')&&r.every(x=>net(x).length<30)};
-$('atab').onpaste=e=>{
+$('ntab').onpaste=e=>{
   const d=e.target.dataset;if(!d.k)return;
   const t=e.clipboardData.getData('text/plain').replace(/\r/g,'').replace(/\n+$/,'');
   if(!/[\t\n;]/.test(t))return;
@@ -591,45 +591,64 @@ $('atab').onpaste=e=>{
   if(estEntete(rows[0])){cols=titres(rows[0]);rows=rows.slice(1)}
   else{
     let c=COLS_A.indexOf(d.k);
-    if(rows.some(r=>r.length>1)){
-      if(rows.some(r=>zoneDe(r[0])))c=0;
-      else if(c===0)c=1;
-    }
+    if(rows.some(r=>r.length>1)){if(rows.some(r=>zoneDe(r[0])))c=0;else if(c===0)c=1}
     cols=COLS_A.slice(c);
   }
-  ZINC=0;
-  let pos=visibles().findIndex(x=>x.i==d.i);
-  const cibles=visibles().map(x=>x.f);let ailleurs=0;
+  let pos=Number(d.i);ZINC=0;
   rows.forEach(r=>{
-    let f=cibles[pos++];
-    if(!f){f=ligneVide();ADM.push(f)}
+    const f=NV[pos]||(NV[pos]=ligneVide());pos++;
     cols.forEach((k,j)=>{if(k&&j<r.length)ecrire(f,k,k==='type'?r[j]:net(r[j]))});
-    if(f.zone!==$('azone').value)ailleurs++;
   });
-  dessinerAdm();
-  msg(rows.length+' ligne(s) collée(s)'+(ailleurs?', dont '+ailleurs+' dans une autre zone':'')+(ZINC?', '+ZINC+' zone(s) inconnue(s) remplacée(s) par '+$('azone').value:'')+'. Cliquez sur « Enregistrer ».');
+  dessinerAjout();
+  msg(rows.length+' ligne(s) collée(s)'+(ZINC?', '+ZINC+' zone(s) inconnue(s) remplacée(s) par '+$('azone').value:'')+'. Cliquez sur « Enregistrer ».');
 };
-function addLigne(){for(let k=0;k<10;k++)ADM.push(ligneVide());dessinerAdm()}
-function supLigne(i){if(ADM[i].ref)ASUP++;ADM.splice(i,1);dessinerAdm()}
-function annulerFosa(){if(!modifie()||confirm('Abandonner les modifications non enregistrées ?'))fosaAdmin()}
-window.addEventListener('beforeunload',e=>{if(modifie()){e.preventDefault();e.returnValue=''}});
 function ajouter(rows){
   if(!rows.length)return;
-  let cols=['zone','commune','fosa','type'];
+  let cols=COLS_A;
   const h=rows.findIndex(estEntete);
   if(h>=0){cols=titres(rows[h]);rows=rows.slice(h+1)}
-  const vus=new Set(ADM.filter(f=>!vide(f)).map(f=>cleF(f.zone,f.fosa)));let n=0;ZINC=0;
-  ADM=ADM.filter(f=>f.ref||!vide(f));
+  NV=NV.filter(f=>!vide(f));ZINC=0;let n=0;
   rows.forEach(r=>{
-    if(!r.some(x=>net(x)))return;
     if(h<0&&!zoneDe(r[0]))r=['',...r];
     const f=ligneVide();
     cols.forEach((k,j)=>{if(k)ecrire(f,k,k==='type'?r[j]:net(r[j]))});
-    if(vide(f)||vus.has(cleF(f.zone,f.fosa)))return;
-    vus.add(cleF(f.zone,f.fosa));ADM.push(f);n++;
+    if(!vide(f)){NV.push(f);n++}
   });
-  dessinerAdm();
-  msg(n?n+' centre(s) ajouté(s) au tableau'+(ZINC?' ('+ZINC+' zone(s) inconnue(s) à vérifier)':'')+'. Cliquez sur « Enregistrer ».':'Aucun nouveau centre à ajouter');
+  dessinerAjout();
+  msg(n+' ligne(s) importée(s)'+(ZINC?', '+ZINC+' zone(s) inconnue(s) à vérifier':'')+'. Cliquez sur « Enregistrer ».');
+}
+window.addEventListener('beforeunload',e=>{if(NV.some(f=>!vide(f))){e.preventDefault();e.returnValue=''}});
+async function enregistrerAjout(){
+  const pleines=NV.map((f,i)=>({f,i})).filter(x=>!vide(x.f));
+  if(!pleines.length)return msg('Le tableau est vide : collez ou saisissez au moins une ligne');
+  const bloc=v=>{$('nsave').disabled=v;$('ntab').inert=v};
+  bloc(true);let faux=[];
+  try{
+    await SV;
+    const d=await api('data');if(!d.ok)return msg(d.error);
+    DATA=d;
+    const vus=new Set(d.fosa.map(f=>cleF(f)));
+    pleines.forEach(({f,i})=>{
+      if(!net(f.commune))faux.push([i,'commune','Renseignez la commune']);
+      if(!net(f.fosa))faux.push([i,'fosa','Renseignez le centre de santé']);
+      else if(vus.has(cleF(f)))faux.push([i,'fosa','Ce centre existe déjà dans la zone ou figure deux fois']);
+      vus.add(cleF(f));
+    });
+    if(faux.length)return;
+    const nouveaux=pleines.map(({f})=>({zone:f.zone,commune:net(f.commune),fosa:net(f.fosa),type:f.type}));
+    const r=await api('setFosa',{list:d.fosa.concat(nouveaux)});
+    if(!r.ok)return msg(r.error);
+    DATA.fosa=r.fosa;NEEDGRID=true;
+    $('azone').value=nouveaux[0].zone;fermerAjout(true);fosaAdmin();
+    msg(nouveaux.length+' formation(s) sanitaire(s) ajoutée(s) à la liste');
+  }finally{
+    bloc(false);
+    if(faux.length){
+      faux.forEach(([i,k])=>$('ntab').querySelector(`[data-i="${i}"][data-k="${k}"]`).parentNode.classList.add('err'));
+      $('ntab').querySelector(`[data-i="${faux[0][0]}"][data-k="${faux[0][1]}"]`).focus();
+      msg('Rien n’est enregistré. '+faux[0][2]+' (case en jaune).');
+    }
+  }
 }
 $('afile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
@@ -640,32 +659,16 @@ function modele(){
   const ws=XLSX.utils.aoa_to_sheet([['Zone sanitaire','Commune','Centre de santé','Type'],['DAA','Abomey','CS Exemple 1','Public'],['DAA','Djidja','Clinique Exemple','Privé'],['ZOBOZA','Bohicon','CS Exemple 2','Public']]);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'FOSA');XLSX.writeFile(wb,'modele_FOSA.xlsx');
 }
-async function saveFosa(){
-  const pleines=ADM.map((f,i)=>({f,i})).filter(x=>!vide(x.f));
-  const vus={},faux=[];
-  pleines.forEach(({f,i})=>{
-    const k=cleF(f.zone,f.fosa);
-    if(!net(f.commune))faux.push([i,'commune','Renseignez la commune']);
-    if(!net(f.fosa))faux.push([i,'fosa','Renseignez le centre de santé']);
-    else if(vus[k]&&(change(f)||change(vus[k])))faux.push([i,'fosa','Centre en double dans la même zone']);
-    vus[k]=f;
-  });
-  if(faux.length){
-    const [i,k,t]=faux[0];
-    if($('azone').value!==ADM[i].zone){$('azone').value=ADM[i].zone;dessinerAdm()}
-    faux.forEach(([i,k])=>{const c=$('atab').querySelector(`[data-i="${i}"][data-k="${k}"]`);if(c)c.parentNode.classList.add('err')});
-    $('atab').querySelector(`[data-i="${i}"][data-k="${k}"]`).focus();
-    return msg('Rien n’est enregistré. '+t+' (case en jaune).');
-  }
-  const list=pleines.map(({f})=>({zone:f.zone,commune:net(f.commune),fosa:net(f.fosa),type:f.type}));
-  const bloc=v=>{$('asave').disabled=v;$('atab').inert=v};
-  bloc(true);
-  try{
-    const r=await api('setFosa',{list});
-    if(!r.ok)return msg(r.error);
-    DATA.fosa=r.fosa;NEEDGRID=true;fosaAdmin();
-    msg('Liste enregistrée : '+list.length+' formations sanitaires');
-  }finally{bloc(false)}
+let SV=Promise.resolve();
+function saveFosa(auto,txt){SV=SV.then(()=>sauver(auto===true,txt));return SV}
+async function sauver(auto,txt){
+  const tous=ADM.filter(f=>f.fosa.trim()).map(f=>({zone:f.zone,commune:f.commune.trim(),fosa:f.fosa.trim(),type:f.type}));
+  const list=tous.filter(f=>f.commune);
+  if(!auto&&list.length<tous.length)return msg('Renseignez la commune de chaque centre de santé');
+  const r=await api('setFosa',{list});
+  if(!r.ok)return msg(r.error);
+  DATA.fosa=r.fosa;NEEDGRID=true;if(!auto)fosaAdmin();
+  msg(txt||(auto?'Enregistré : ':'Liste enregistrée : ')+list.length+' formations sanitaires');
 }
 let UL=[],UORIG='';
 const inactif=u=>String(u.actif).toLowerCase()==='non';
